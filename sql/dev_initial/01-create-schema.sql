@@ -19,9 +19,9 @@ CREATE TABLE "country"(
 CREATE TYPE ancillary_service_type AS ENUM ('Fcr','Afrr','AfrrFree');
 
 CREATE TABLE "ancillary_market"(
-    country char(3) NOT NULL REFERENCES "country"(code),
+    country_code char(3) NOT NULL REFERENCES "country"(code),
     service_type ancillary_service_type NOT NULL,
-    PRIMARY KEY(country,service_type)
+    PRIMARY KEY(country_code,service_type)
 );
 
 CREATE TABLE "bsp"(
@@ -31,11 +31,11 @@ CREATE TABLE "bsp"(
     org_id BIGINT NOT NULL REFERENCES "organization"(id) ON DELETE CASCADE,
     -- Properties
     name varchar(256) NOT NULL,
-    country char(3) NOT NULL,
+    country_code char(3) NOT NULL,
     service_type ancillary_service_type NOT NULL,
     -- Constraints
-    FOREIGN KEY (country,service_type) REFERENCES "ancillary_market"(country,service_type),
-    UNIQUE(id,org_id,country, service_type)
+    FOREIGN KEY (country_code,service_type) REFERENCES "ancillary_market"(country_code,service_type),
+    UNIQUE(id,org_id,country_code, service_type)
 
 );
 
@@ -46,7 +46,7 @@ CREATE TABLE "brp"(
     org_id BIGINT NOT NULL REFERENCES "organization"(id) ON DELETE CASCADE,
     -- Properties
     name varchar(256) NOT NULL,
-    country char(3) NOT NULL,
+    country_code char(3) NOT NULL,
     -- Constraints
     UNIQUE(id,org_id)
 );
@@ -59,9 +59,9 @@ CREATE TABLE "asset" (
     brp_id BIGINT NOT NULL,
     -- Properties
     name varchar(256) NOT NULL,
-    country char(3) NOT NULL,
+    country_code char(3) NOT NULL,
     -- Constraints
-    UNIQUE (id, org_id, country),
+    UNIQUE (id, org_id, country_code),
     -- An asset must belong to a unique brp of its organization.
     FOREIGN KEY (brp_id,org_id) REFERENCES "brp"(id,org_id)
 );
@@ -72,9 +72,9 @@ CREATE TABLE "asset_bsp_association"(
     asset_id BIGINT NOT NULL,
     org_id BIGINT NOT NULL,
     bsp_id BIGINT NOT NULL,
-    country char(3),
+    country_code char(3) NOT NULL,
     service_type ancillary_service_type NOT NULL,
     PRIMARY KEY (asset_id,service_type),
-    FOREIGN KEY (asset_id,org_id,country) REFERENCES "asset"(id,org_id,country) ON DELETE CASCADE,
-    FOREIGN KEY (bsp_id,org_id,country,service_type) REFERENCES "bsp"(id,org_id,country,service_type) ON DELETE CASCADE
+    FOREIGN KEY (asset_id,org_id,country_code) REFERENCES "asset"(id,org_id,country_code) ON DELETE CASCADE,
+    FOREIGN KEY (bsp_id,org_id,country_code,service_type) REFERENCES "bsp"(id,org_id,country_code,service_type) ON DELETE CASCADE
 );
