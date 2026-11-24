@@ -1,0 +1,20 @@
+[package]
+edition      = "2024"
+name         = "migrations"
+publish      = false
+rust-version.workspace = true
+version      = "0.1.0"
+
+[lib]
+name = "migration"
+path = "src/lib.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread"] }
+
+[dependencies.sea-orm-migration]
+features = ["runtime-tokio-rustls", "sqlx-postgres",]
+# Pre-release: SeaORM master for jiff support (not in 2.0.4). Back to a crates.io
+# version once a release ships it.
+git = "https://github.com/SeaQL/sea-orm"
+rev = "c453c64eb0a586299e5d7d254d092ba62c2dbd97"
