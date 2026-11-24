@@ -7,6 +7,8 @@ members = [
     "crates/libs/lib-optimization",
     # -- Application Services
     "crates/services/web-server",
+    # -- Migration
+    "crates/migrations"
     ]
 resolver = "2"
 

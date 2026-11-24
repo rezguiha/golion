@@ -1,0 +1,28 @@
+pub use sea_orm_migration::prelude::*;
+
+mod m20261122_085906_create_organization;
+mod m20261122_114741_create_user;
+mod m20261122_125338_create_country;
+mod m20261122_130428_create_ancillary_market;
+mod m20261122_191515_create_bsp;
+mod m20261123_094738_create_brp;
+mod m20261123_152956_create_asset;
+mod m20261123_162219_create_asset_bsp_association;
+
+pub struct Migrator;
+
+#[async_trait::async_trait]
+impl MigratorTrait for Migrator {
+    fn migrations() -> Vec<Box<dyn MigrationTrait>> {
+        vec![
+            Box::new(m20261122_085906_create_organization::Migration),
+            Box::new(m20261122_114741_create_user::Migration),
+            Box::new(m20261122_125338_create_country::Migration),
+            Box::new(m20261122_130428_create_ancillary_market::Migration),
+            Box::new(m20261122_191515_create_bsp::Migration),
+            Box::new(m20261123_094738_create_brp::Migration),
+            Box::new(m20261123_152956_create_asset::Migration),
+            Box::new(m20261123_162219_create_asset_bsp_association::Migration),
+        ]
+    }
+}
