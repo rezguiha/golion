@@ -6,8 +6,7 @@ pub enum Error {
     Store(crate::model::store::Error),
     Context(crate::ctx::CtxError),
     // --- Externals
-    Sqlx(sqlx::Error),
-    SeaQuery(sea_query::error::Error),
+    SeaOrm(sea_orm::DbErr),
 }
 
 impl core::fmt::Display for Error {

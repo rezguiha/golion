@@ -1,6 +1,9 @@
-pub mod _dev_utils;
 pub mod config;
-mod ctx;
+pub mod ctx;
+// Needed here for sea_orm generated
+// files which contain a prelude file.
+#[allow(unused_imports)]
+mod entity;
 mod error;
-mod model;
+pub mod model;
 pub use self::error::{Error, Result};
