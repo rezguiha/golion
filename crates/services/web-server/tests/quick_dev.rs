@@ -17,6 +17,7 @@ use lib_contract::{
     },
     market::series::MarketSeries,
 };
+use lib_core::model::asset::AssetForCreate;
 use lib_core::model::brp::BrpForCreate;
 use lib_domain::countries::Countries;
 use lib_domain::market::market_type::{
@@ -277,19 +278,45 @@ async fn test_optimize_bess() -> Result<()> {
     Ok(())
 }
 
-#[tokio::test]
-async fn test_crud() -> Result<()> {
+async fn seed_brp(
+    name: impl Into<String>,
+    country_code: impl Into<String>,
+) -> Result<i64> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
     // Test crud Brp
-    let brp_c = BrpForCreate {
-        country_code: "FRA".to_string(),
-        name: "test_brp_quick_dev".to_string(),
-    };
+    let brp_c = BrpForCreate { country_code: country_code.into(), name: name.into() };
     let result = hc.do_post("/brps", serde_json::to_value(brp_c)?).await?;
     result.print().await?;
-    let brp_id: i64 = result.json_body_as()?;
+    Ok(result.json_body_as()?)
+}
+#[tokio::test]
+async fn test_brp_crud() -> Result<()> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    let brp_id = seed_brp("test_brp_quick_dev", "FRA").await?;
     hc.do_get(&format!("/brp/{brp_id:?}")).await?.print().await?;
     let result = hc.do_delete(&format!("/brp/{brp_id:?}")).await?;
+    result.print().await?;
+    let result = hc.do_get("/brps/list").await?;
+    result.print().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_asset_crud() -> Result<()> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    let brp_id = seed_brp("test_brp_quick_dev", "FRA").await?;
+    let asset_c = AssetForCreate {
+        country_code: "FRA".to_string(),
+        name: "test_brp_quick_dev".to_string(),
+        brp_id,
+    };
+    let result = hc.do_post("/assets", serde_json::to_value(asset_c)?).await?;
+    result.print().await?;
+    let asset_id: i64 = result.json_body_as()?;
+    hc.do_get(&format!("/asset/{asset_id:?}")).await?.print().await?;
+    let result = hc.do_delete(&format!("/asset/{asset_id:?}")).await?;
+    result.print().await?;
+    let result = hc.do_get("/assets/list").await?;
     result.print().await?;
     Ok(())
 }
