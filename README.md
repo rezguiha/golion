@@ -101,6 +101,29 @@ For fast iteration, consider running in two separate terminals:
 - 🏗️ `make up` - launch the server and db with live reload via `docker watch`
 - 🤙 `make test-client` — run the server test loop via `bacon`
 
+## 🗄️ Database Schema Workflow
+
+The project follows a schema oriented approach :
+
+- Create one or multiple migrations and write the migration code
+using sea_query.
+
+```bash
+make create-migration MIGRATION_NAME=migration_name
+```
+
+- Apply the migrations
+
+```bash
+make migrate
+```
+
+- Generate entities code reflecting the new database schema
+
+```bash
+make generate-entities
+```
+
 ## 🧰 Useful commands
 
 Connect to postgres database container and execute psql
@@ -108,11 +131,7 @@ Connect to postgres database container and execute psql
 ```bash
 make psql
 ```
-Create a migration
 
-```bash
-make create-migration MIGRATION_NAME=migration_name
-```
 
 Recreate Db
 
@@ -120,11 +139,6 @@ Recreate Db
 make recreate-db
 ```
 
-Apply pending migrations
-
-```bash
-make migrate
-```
 
 Roll back last migration
 
