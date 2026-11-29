@@ -2,12 +2,14 @@
 
 use super::sea_orm_active_enums::AncillaryServiceType;
 use sea_orm::entity::prelude::*;
+use serde::{Deserialize, Serialize};
 
 #[sea_orm::model]
-#[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
+#[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "ancillary_market")]
 pub struct Model {
     #[sea_orm(primary_key)]
+    #[serde(skip_deserializing)]
     pub id: i64,
     #[sea_orm(unique_key = "ancillary_market_country_code_service_type_key")]
     pub country_code: Option<String>,
