@@ -25,6 +25,7 @@ impl MigrationTrait for Migration {
             .into_table(Organization::Table)
             .columns([Organization::Id, Organization::Name])
             .values_panic([0.into(), "root".into()])
+            .values_panic([1.into(), "demo_org".into()])
             .to_owned();
         manager.execute(insert).await?;
         Ok(())

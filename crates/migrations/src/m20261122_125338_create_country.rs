@@ -18,7 +18,14 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(Country::Code).char_len(3).primary_key())
                     .to_owned(),
             )
-            .await
+            .await?;
+        let insert = Query::insert()
+            .into_table(Country::Table)
+            .columns([Country::Code])
+            .values_panic(["FRA".into()])
+            .to_owned();
+        manager.execute(insert).await?;
+        Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
