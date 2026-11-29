@@ -83,6 +83,10 @@ cargo install --locked bacon
 cargo install prek
 ```
 
+```bash
+cargo install sea-orm-cli --git https://github.com/SeaQL/sea-orm --rev c453c64eb0a586299e5d7d254d092ba62c2dbd97
+```
+The revision `c453c64eb0a586299e5d7d254d092ba62c2dbd97` is necessary as jiff support has been merged but not yet officially released.
 ## 🚀 Development workflow
 
 From the repository root:
@@ -101,6 +105,35 @@ For fast iteration, consider running in two separate terminals:
 
 Connect to postgres database container and execute psql
 
+```bash
+make psql
 ```
-docker exec -it -u postgres golion-db-1  psql
+Create a migration
+
+```bash
+make create-migration MIGRATION_NAME=migration_name
+```
+
+Recreate Db
+
+```bash
+make recreate-db
+```
+
+Apply pending migrations
+
+```bash
+make migrate
+```
+
+Roll back last migration
+
+```bash
+make roll-back-last
+```
+
+Check migration status
+
+```bash
+make migrate-status
 ```
