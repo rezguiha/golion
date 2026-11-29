@@ -69,3 +69,16 @@ migrate-status:
 .PHONY: roll-back-last
 roll-back-last:
 	cargo run --package migrations -- down -n 1
+
+# Generates entities reflecting database.
+ENTITY_DIR := ./crates/libs/lib-core/src/entity
+
+.PHONY: generate-entities
+generate-entities:
+	sea-orm-cli generate entity \
+	    --database-url $(DATABASE_URL) \
+	    --output-dir $(ENTITY_DIR) \
+	    --with-serde both \
+	    --entity-format dense \
+	    --date-time-crate jiff \
+	    --serde-skip-deserializing-primary-key
