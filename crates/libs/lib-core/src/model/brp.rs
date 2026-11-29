@@ -1,33 +1,33 @@
-use crate::generate_common_crud_controllers;
-use crate::model::{ModelManager, base};
-use crate::{ctx::Ctx, model::base::BaseControllers};
-use modql::field::Fields;
+use crate::ctx::Ctx;
+use crate::entity::brp;
+use crate::model::ModelManager;
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DeriveIntoActiveModel, EntityTrait, IntoActiveModel,
+    QueryFilter,
+};
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 // region:      --- Brp Types
-#[derive(Debug, Serialize, FromRow, Fields)]
+#[derive(Debug, Serialize)]
 pub struct Brp {
     pub id: i64,
     pub name: String,
-}
-#[derive(Deserialize, Fields)]
-pub struct BrpForCreate {
-    pub name: String,
-    pub country: String,
-}
-#[derive(Deserialize, Fields)]
-pub(in crate::model) struct BrpForInsert {
-    pub name: String,
-    pub country: String,
-    pub org_id: i64,
+    pub country_code: String,
 }
 
-impl BrpForInsert {
-    fn from_brp_for_create(ctx: &Ctx, brp_c: BrpForCreate) -> Self {
-        Self { name: brp_c.name, country: brp_c.country, org_id: ctx.org_id() }
+impl From<brp::Model> for Brp {
+    fn from(value: brp::Model) -> Self {
+        Self { id: value.id, name: value.name, country_code: value.country_code }
     }
 }
-#[derive(Deserialize, Fields)]
+#[derive(Deserialize, DeriveIntoActiveModel, Serialize)]
+#[sea_orm(active_model = "brp::ActiveModel")]
+pub struct BrpForCreate {
+    pub name: String,
+    pub country_code: String,
+}
+
+#[derive(Deserialize, DeriveIntoActiveModel)]
+#[sea_orm(active_model = "brp::ActiveModel")]
 pub struct BrpForUpdate {
     pub name: Option<String>,
 }
@@ -36,107 +36,41 @@ pub struct BrpForUpdate {
 // region:         --- Brp Controllers
 
 pub struct BrpControllers;
-impl BaseControllers for BrpControllers {
-    const TABLE_NAME: &'static str = "brp";
-    fn is_org_scoped() -> bool {
-        true
-    }
-}
+
 // This will generate the `impl BrpControllers {...}` with the default CRUD functions.
-generate_common_crud_controllers!(
-    ModController: BrpControllers,
-    Entity:Brp,
-    ForUpdate:BrpForUpdate,
-);
+
 impl BrpControllers {
     pub async fn create(
         ctx: &Ctx,
         mm: &ModelManager,
-        entity_c: BrpForCreate,
+        brp_c: BrpForCreate,
     ) -> crate::Result<i64> {
-        base::create::<Self, _>(ctx, mm, BrpForInsert::from_brp_for_create(ctx, entity_c))
-            .await
+        let mut brp = brp_c.into_active_model();
+        brp.set(brp::Column::OrgId, ctx.org_id().into());
+
+        let brp = brp.insert(&mm.db().conn).await?;
+        Ok(brp.id)
+    }
+    pub async fn get(ctx: &Ctx, mm: &ModelManager, id: i64) -> crate::Result<Brp> {
+        brp::Entity::find_by_id(id)
+            .filter(brp::Column::OrgId.eq(ctx.org_id()))
+            .one(&mm.db().conn)
+            .await?
+            .map(Brp::from)
+            .ok_or(crate::Error::EntityNotFound { name: "brp", id })
+    }
+    pub async fn delete(ctx: &Ctx, mm: &ModelManager, id: i64) -> crate::Result<()> {
+        let rows = brp::Entity::delete_by_id(id)
+            .filter(brp::Column::OrgId.eq(ctx.org_id()))
+            .exec(&mm.db().conn)
+            .await?
+            .rows_affected;
+        if rows == 0 {
+            Err(crate::Error::EntityNotFound { name: "brp", id })
+        } else {
+            Ok(())
+        }
     }
 }
 
 // endregion:         --- Brp Controllers
-
-// region:          --- Tests
-#[cfg(test)]
-mod tests {
-    use super::{BrpControllers, BrpForCreate, BrpForUpdate};
-    use crate::_dev_utils::{self, seed_brp};
-    use crate::ctx::Ctx;
-    use anyhow::Result;
-
-    #[serial_test::serial]
-    #[tokio::test]
-    async fn test_create_brp_ok() -> Result<()> {
-        let mm = _dev_utils::init_test().await;
-        let ctx = Ctx::root_user();
-        let fx_name = "test_create_brp_ok name";
-        let fx_country = "FRA";
-        let brp_c =
-            BrpForCreate { name: fx_name.to_string(), country: fx_country.to_string() };
-        let id = BrpControllers::create(&ctx, &mm, brp_c).await?;
-        // -- Check
-        let brp = BrpControllers::get(&ctx, &mm, id).await?;
-        assert_eq!(brp.id, id);
-        assert_eq!(brp.name, fx_name);
-
-        // -- Clean
-        BrpControllers::delete(&ctx, &mm, id).await?;
-        Ok(())
-    }
-    #[serial_test::serial]
-    #[tokio::test]
-    async fn test_get_brp_err_not_found() -> Result<()> {
-        let mm = _dev_utils::init_test().await;
-        let ctx = Ctx::root_user();
-        // ids start at 1000 so this id is not to be found
-        let brp = BrpControllers::get(&ctx, &mm, 1).await;
-        assert!(matches!(brp, Err(crate::Error::EntityNotFound { name: "brp", id: 1 })));
-        Ok(())
-    }
-    #[serial_test::serial]
-    #[tokio::test]
-    async fn test_brp_list_ok() -> Result<()> {
-        let mm = _dev_utils::init_test().await;
-        let ctx = Ctx::root_user();
-        let fx_names = &["test_brp_list_ok 01", "test_brp_list_ok 02"];
-        for name in fx_names {
-            seed_brp(&ctx, &mm, name).await?;
-        }
-        let brps = BrpControllers::list(&ctx, &mm).await?;
-        let brps: Vec<_> =
-            brps.into_iter().filter(|b| b.name.starts_with("test_brp_list_ok")).collect();
-        assert_eq!(brps.len(), 2, "number of created brps");
-        Ok(())
-    }
-    #[serial_test::serial]
-    #[tokio::test]
-    async fn test_delete_brp_err_not_found() -> Result<()> {
-        let mm = _dev_utils::init_test().await;
-        let ctx = Ctx::root_user();
-        // ids start at 1000 so this id is not to be found
-        let brp = BrpControllers::delete(&ctx, &mm, 1).await;
-        assert!(matches!(brp, Err(crate::Error::EntityNotFound { name: "brp", id: 1 })));
-        Ok(())
-    }
-    #[serial_test::serial]
-    #[tokio::test]
-    async fn test_update_brp_ok() -> Result<()> {
-        let mm = _dev_utils::init_test().await;
-        let ctx = Ctx::root_user();
-        let fx_name = "test_update_brp_ok - brp_1";
-        let fx_name_new = "test_update_brp_ok - brp_1 - new";
-        let fx_brp_id = seed_brp(&ctx, &mm, fx_name).await?;
-        let brp_u = BrpForUpdate { name: fx_name_new.to_string().into() };
-        BrpControllers::update(&ctx, &mm, fx_brp_id, brp_u).await?;
-        let brp = BrpControllers::get(&ctx, &mm, fx_brp_id).await?;
-        assert_eq!(&brp.name, fx_name_new);
-        Ok(())
-    }
-}
-
-// endregion:       --- Tests

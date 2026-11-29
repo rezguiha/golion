@@ -9,10 +9,9 @@ authors.workspace = true
 # -- Async
 tokio = { version = "1", features = ["full"] }
 # -- Database querying
-sqlx = { version = "0.9", features = [ "macros", "runtime-tokio", "postgres", "uuid" ] }
-modql = { version= "0.8" ,features=["with-sea-query"]}
-sea-query = { version = "1.0",features=["backend-postgres"]}
-sea-query-sqlx = { version = "0.9.1", features = ["sqlx-postgres"] }
+# Same SeaORM master rev as crates/migration (jiff support, not in 2.0.4).
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres"] }
+sea-orm = { git = "https://github.com/SeaQL/sea-orm", rev = "c453c64eb0a586299e5d7d254d092ba62c2dbd97", features = ["runtime-tokio-rustls", "sqlx-postgres", "macros"] }
 # -- Logging
 tracing = { workspace = true }
 # -- Read Configuration
@@ -21,7 +20,8 @@ config = "0.15.27"
 serde = { workspace = true }
 # -- Others
 derive_more = { workspace = true }
-
+# -- Workspace
+migrations= {path ="../../migrations"}
 
 [dev-dependencies]
 anyhow = { workspace = true }

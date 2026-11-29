@@ -3,7 +3,6 @@ use serde::Deserialize;
 use sqlx::postgres::PgConnectOptions;
 use std::sync::LazyLock;
 use tracing::error;
-
 pub(crate) static DB_CONFIG: LazyLock<DBConfig> = LazyLock::new(|| {
     let env_source = Environment::default();
     let config = Config::builder()
