@@ -2,12 +2,14 @@
 
 use super::sea_orm_active_enums::AncillaryServiceType;
 use sea_orm::entity::prelude::*;
+use serde::{Deserialize, Serialize};
 
 #[sea_orm::model]
-#[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
+#[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "bsp")]
 pub struct Model {
     #[sea_orm(primary_key, unique_key = "bsp_id_org_id_country_code_service_type_key")]
+    #[serde(skip_deserializing)]
     pub id: i64,
     #[sea_orm(unique_key = "bsp_id_org_id_country_code_service_type_key")]
     pub org_id: i64,
