@@ -17,6 +17,7 @@ use lib_contract::{
     },
     market::series::MarketSeries,
 };
+use lib_core::model::brp::BrpForCreate;
 use lib_domain::countries::Countries;
 use lib_domain::market::market_type::{
     CapacityAncillaryMarketType, EnergyAncillaryMarketType, WholesaleMarketType,
@@ -145,6 +146,7 @@ fn create_ancillary_revenue(
 #[tokio::test]
 async fn test_optimize_bess() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    // Test Optimize Endpoint
     let start_zoned = date(2026, 10, 11).at(7, 30, 0, 0).in_tz("Europe/Brussels")?;
 
     let start = start_zoned
@@ -272,5 +274,22 @@ async fn test_optimize_bess() -> Result<()> {
 
     hc.do_post("/optimize", serde_json::to_value(input)?).await?.print().await?;
 
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_crud() -> Result<()> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    // Test crud Brp
+    let brp_c = BrpForCreate {
+        country_code: "FRA".to_string(),
+        name: "test_brp_quick_dev".to_string(),
+    };
+    let result = hc.do_post("/brps", serde_json::to_value(brp_c)?).await?;
+    result.print().await?;
+    let brp_id: i64 = result.json_body_as()?;
+    hc.do_get(&format!("/brp/{brp_id:?}")).await?.print().await?;
+    let result = hc.do_delete(&format!("/brp/{brp_id:?}")).await?;
+    result.print().await?;
     Ok(())
 }
