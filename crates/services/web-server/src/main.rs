@@ -4,11 +4,11 @@ mod error;
 mod middleware;
 mod routes;
 // endregion:      --- Modules
+use crate::error::ServerError;
 use lib_core::model::ModelManager;
+use std::sync::Arc;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
-
-use crate::error::ServerError;
 #[tokio::main]
 async fn main() -> Result<(), ServerError> {
     tracing_subscriber::fmt()
@@ -16,7 +16,7 @@ async fn main() -> Result<(), ServerError> {
         .with_env_filter(EnvFilter::from_default_env())
         .init();
     // Create Model Manager
-    let mm = ModelManager::try_new().await?;
+    let mm = Arc::new(ModelManager::try_new().await?);
     // Create application (routes and layers of middleware)
     let app = app::create_app(mm);
     // Expose on port 8080

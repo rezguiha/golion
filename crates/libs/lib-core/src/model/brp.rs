@@ -2,23 +2,19 @@ use crate::ctx::Ctx;
 use crate::entity::brp;
 use crate::model::ModelManager;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DeriveIntoActiveModel, EntityTrait, IntoActiveModel,
-    QueryFilter,
+    ActiveModelTrait, ColumnTrait, DeriveIntoActiveModel, DerivePartialModel,
+    EntityTrait, IntoActiveModel, QueryFilter,
 };
 use serde::{Deserialize, Serialize};
 // region:      --- Brp Types
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, DerivePartialModel)]
+#[sea_orm(entity = "brp::Entity")]
 pub struct Brp {
     pub id: i64,
     pub name: String,
     pub country_code: String,
 }
 
-impl From<brp::Model> for Brp {
-    fn from(value: brp::Model) -> Self {
-        Self { id: value.id, name: value.name, country_code: value.country_code }
-    }
-}
 #[derive(Deserialize, DeriveIntoActiveModel, Serialize)]
 #[sea_orm(active_model = "brp::ActiveModel")]
 pub struct BrpForCreate {
@@ -54,9 +50,9 @@ impl BrpControllers {
     pub async fn get(ctx: &Ctx, mm: &ModelManager, id: i64) -> crate::Result<Brp> {
         brp::Entity::find_by_id(id)
             .filter(brp::Column::OrgId.eq(ctx.org_id()))
+            .into_partial_model::<_>()
             .one(&mm.db().conn)
             .await?
-            .map(Brp::from)
             .ok_or(crate::Error::EntityNotFound { name: "brp", id })
     }
     pub async fn delete(ctx: &Ctx, mm: &ModelManager, id: i64) -> crate::Result<()> {
@@ -70,6 +66,13 @@ impl BrpControllers {
         } else {
             Ok(())
         }
+    }
+    pub async fn list(ctx: &Ctx, mm: &ModelManager) -> crate::Result<Vec<Brp>> {
+        Ok(brp::Entity::find()
+            .filter(brp::Column::OrgId.eq(ctx.org_id()))
+            .into_partial_model::<_>()
+            .all(&mm.db().conn)
+            .await?)
     }
 }
 

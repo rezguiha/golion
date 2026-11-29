@@ -2,16 +2,17 @@ use crate::middleware::context::mw_ctx_resolver;
 use crate::routes;
 use axum::{Router, middleware};
 use lib_core::model::ModelManager;
+use std::sync::Arc;
 use tower_http::trace::{
     DefaultMakeSpan, DefaultOnRequest, DefaultOnResponse, TraceLayer,
 };
 use tracing::Level;
-
-pub fn create_app(mm: ModelManager) -> Router {
+pub fn create_app(mm: Arc<ModelManager>) -> Router {
     Router::new()
         .merge(routes::optimize::router())
         .merge(routes::health::router())
-        .merge(routes::brp::router(mm))
+        .merge(routes::brp::router(mm.clone()))
+        .merge(routes::asset::router(mm.clone()))
         // Future auth and context resolve (user and tenant)
         .layer(middleware::from_fn(mw_ctx_resolver))
         // Log requests
