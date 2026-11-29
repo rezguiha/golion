@@ -23,6 +23,8 @@ services:
       watch:
         - action: rebuild
           path: ../crates
+          ignore:
+            - services/web-server/tests/
         - action: rebuild
           path: ../Cargo.toml
         - action: rebuild
