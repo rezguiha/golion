@@ -13,6 +13,7 @@ pub fn create_app(mm: Arc<ModelManager>) -> Router {
         .merge(routes::health::router())
         .merge(routes::brp::router(mm.clone()))
         .merge(routes::asset::router(mm.clone()))
+        .merge(routes::bsp::router(mm.clone()))
         // Future auth and context resolve (user and tenant)
         .layer(middleware::from_fn(mw_ctx_resolver))
         // Log requests

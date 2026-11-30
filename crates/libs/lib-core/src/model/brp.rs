@@ -33,8 +33,6 @@ pub struct BrpForUpdate {
 
 pub struct BrpControllers;
 
-// This will generate the `impl BrpControllers {...}` with the default CRUD functions.
-
 impl BrpControllers {
     pub async fn create(
         ctx: &Ctx,

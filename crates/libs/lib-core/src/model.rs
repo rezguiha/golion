@@ -6,6 +6,7 @@
 // region:      --- Modules
 pub mod asset;
 pub mod brp;
+pub mod bsp;
 pub(crate) mod store;
 // endregion:      --- Modules
 

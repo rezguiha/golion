@@ -1,3 +1,4 @@
+/// Asset related handlers and routes.
 use crate::{
     error::ServerError,
     middleware::context::{CtxW, mw_ctx_require},

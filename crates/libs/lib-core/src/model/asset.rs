@@ -36,8 +36,6 @@ pub struct AssetForUpdate {
 
 pub struct AssetControllers;
 
-// This will generate the `impl AssetControllers {...}` with the default CRUD functions.
-
 impl AssetControllers {
     pub async fn create(
         ctx: &Ctx,
