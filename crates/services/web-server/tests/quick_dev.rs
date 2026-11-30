@@ -17,17 +17,17 @@ use lib_contract::{
     },
     market::series::MarketSeries,
 };
+use lib_core::entity::sea_orm_active_enums::AncillaryServiceType;
 use lib_core::model::asset::AssetForCreate;
 use lib_core::model::brp::BrpForCreate;
+use lib_core::model::bsp::BspForCreate;
 use lib_domain::countries::Countries;
 use lib_domain::market::market_type::{
     CapacityAncillaryMarketType, EnergyAncillaryMarketType, WholesaleMarketType,
 };
 use lib_domain::temporal::grid::RegularTimeGrid;
 use lib_domain::temporal::step::Step;
-
 use uuid::Uuid;
-
 const NB_ASSETS: u8 = 10;
 const NB_BRP: u8 = 2;
 const NB_BSP: u8 = 3;
@@ -307,7 +307,7 @@ async fn test_asset_crud() -> Result<()> {
     let brp_id = seed_brp("test_brp_quick_dev", "FRA").await?;
     let asset_c = AssetForCreate {
         country_code: "FRA".to_string(),
-        name: "test_brp_quick_dev".to_string(),
+        name: "test_asset_quick_dev".to_string(),
         brp_id,
     };
     let result = hc.do_post("/assets", serde_json::to_value(asset_c)?).await?;
@@ -317,6 +317,25 @@ async fn test_asset_crud() -> Result<()> {
     let result = hc.do_delete(&format!("/asset/{asset_id:?}")).await?;
     result.print().await?;
     let result = hc.do_get("/assets/list").await?;
+    result.print().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_bsp_crud() -> Result<()> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    let bsp_c = BspForCreate {
+        country_code: "FRA".into(),
+        name: "test_bsp_quick_dev".to_string(),
+        service_type: AncillaryServiceType::Fcr,
+    };
+    let result = hc.do_post("/bsps", serde_json::to_value(bsp_c)?).await?;
+    result.print().await?;
+    let bsp_id: i64 = result.json_body_as()?;
+    hc.do_get(&format!("/bsp/{bsp_id:?}")).await?.print().await?;
+    let result = hc.do_delete(&format!("/bsp/{bsp_id:?}")).await?;
+    result.print().await?;
+    let result = hc.do_get("/bsps/list").await?;
     result.print().await?;
     Ok(())
 }
