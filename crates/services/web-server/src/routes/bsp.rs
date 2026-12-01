@@ -7,23 +7,35 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     middleware::from_fn,
-    routing::{delete, get, post},
+    routing::{get, post, put},
 };
+use lib_core::entity::asset_bsp_association::Model as AssetBspAssociation;
 use lib_core::model::{
     ModelManager,
+    asset_bsp::AssetBspControllers,
     bsp::{Bsp, BspControllers, BspForCreate},
 };
+use serde::Deserialize;
 use std::sync::Arc;
+
 pub fn router(mm: Arc<ModelManager>) -> Router {
     Router::new()
+        // Bsp Crud Operations
         .route("/bsps", post(create_bsp_handler))
-        .route("/bsps/list", get(list_bsp_handler))
-        .route("/bsp/{bsp_id}", delete(delete_bsp_handler))
-        .route("/bsp/{bsp_id}", get(get_bsp_handler))
+        .route("/bsps", get(list_bsp_handler))
+        .route("/bsps/{bsp_id}", get(get_bsp_handler).delete(delete_bsp_handler))
+        // Asset Bsp Association Operations
+        .route(
+            "/bsps/{bsp_id}/assets/{asset_id}",
+            put(assign_asset_to_bsp_handler)
+                .get(get_bsp_asset_association_handler)
+                .delete(unassign_asset_from_bsp_handler),
+        )
+        .route("/bsps/{bsp_id}/assets", get(list_associated_assets_for_bsp_handler))
         .route_layer(from_fn(mw_ctx_require))
         .with_state(mm)
 }
-
+// region: Crud Handlers
 async fn create_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
@@ -56,3 +68,44 @@ async fn list_bsp_handler(
 ) -> Result<Json<Vec<Bsp>>, ServerError> {
     Ok(Json(BspControllers::list(&ctx.0, &mm).await?))
 }
+// endregion: Crud Handlers
+
+// region: Asset Bsp assignments.
+#[derive(Deserialize)]
+struct BspAssetPathParams {
+    bsp_id: i64,
+    asset_id: i64,
+}
+async fn assign_asset_to_bsp_handler(
+    State(mm): State<Arc<ModelManager>>,
+    ctx: CtxW,
+    Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
+) -> Result<(), ServerError> {
+    AssetBspControllers::assign(&ctx.0, &mm, asset_id, bsp_id).await?;
+    Ok(())
+}
+
+async fn unassign_asset_from_bsp_handler(
+    State(mm): State<Arc<ModelManager>>,
+    ctx: CtxW,
+    Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
+) -> Result<(), ServerError> {
+    AssetBspControllers::unassign(&ctx.0, &mm, asset_id, bsp_id).await?;
+    Ok(())
+}
+async fn get_bsp_asset_association_handler(
+    State(mm): State<Arc<ModelManager>>,
+    ctx: CtxW,
+    Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
+) -> Result<Json<AssetBspAssociation>, ServerError> {
+    Ok(Json(AssetBspControllers::get(&ctx.0, &mm, asset_id, bsp_id).await?))
+}
+async fn list_associated_assets_for_bsp_handler(
+    State(mm): State<Arc<ModelManager>>,
+    ctx: CtxW,
+    Path(bsp_id): Path<i64>,
+) -> Result<Json<Vec<AssetBspAssociation>>, ServerError> {
+    Ok(Json(AssetBspControllers::list_asset_associations(&ctx.0, &mm, bsp_id).await?))
+}
+
+// endregion: Asset Bsp assignments.
