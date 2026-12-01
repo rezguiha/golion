@@ -75,3 +75,89 @@ impl BrpControllers {
 }
 
 // endregion:         --- Brp Controllers
+
+// region:         --- Tests
+
+#[cfg(test)]
+mod tests {
+    use super::BrpControllers;
+    use crate::model::test_utils::{COUNTRY, TestEnv, is_not_found};
+    use anyhow::Result;
+    use serial_test::serial;
+
+    #[tokio::test]
+    #[serial]
+    async fn create_then_get_returns_brp() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let id = env.create_brp("test_brp_create_get").await?;
+
+        let brp = BrpControllers::get(&env.ctx, &env.mm, id).await?;
+
+        assert_eq!(brp.id, id);
+        assert_eq!(brp.name, "test_brp_create_get");
+        assert_eq!(brp.country_code, COUNTRY);
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn get_from_other_org_is_not_found() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let id = env.create_brp("test_brp_get_other_org").await?;
+
+        let res = BrpControllers::get(&env.other_ctx()?, &env.mm, id).await;
+
+        assert!(is_not_found(&res, "brp", id), "{res:?}");
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn delete_removes_brp_and_is_not_repeatable() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let id = env.create_brp("test_brp_delete").await?;
+
+        BrpControllers::delete(&env.ctx, &env.mm, id).await?;
+
+        let get_res = BrpControllers::get(&env.ctx, &env.mm, id).await;
+        assert!(is_not_found(&get_res, "brp", id), "{get_res:?}");
+        let delete_res = BrpControllers::delete(&env.ctx, &env.mm, id).await;
+        assert!(is_not_found(&delete_res, "brp", id), "{delete_res:?}");
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn delete_from_other_org_is_not_found_and_keeps_brp() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let id = env.create_brp("test_brp_delete_other_org").await?;
+
+        let res = BrpControllers::delete(&env.other_ctx()?, &env.mm, id).await;
+
+        assert!(is_not_found(&res, "brp", id), "{res:?}");
+        let brp = BrpControllers::get(&env.ctx, &env.mm, id).await?;
+        assert_eq!(brp.id, id);
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn list_returns_only_ctx_org_brps() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let ids = [
+            env.create_brp("test_brp_list_1").await?,
+            env.create_brp("test_brp_list_2").await?,
+        ];
+
+        let own = BrpControllers::list(&env.ctx, &env.mm).await?;
+        let other = BrpControllers::list(&env.other_ctx()?, &env.mm).await?;
+
+        for id in ids {
+            assert!(own.iter().any(|brp| brp.id == id), "missing {id}");
+            assert!(other.iter().all(|brp| brp.id != id), "leaked {id}");
+        }
+        env.teardown().await
+    }
+}
+
+// endregion:         --- Tests

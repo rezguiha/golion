@@ -78,3 +78,114 @@ impl AssetControllers {
 }
 
 // endregion:         --- Asset Controllers
+
+// region:         --- Tests
+
+#[cfg(test)]
+mod tests {
+    use super::{AssetControllers, AssetForCreate};
+    use crate::Error;
+    use crate::model::test_utils::{COUNTRY, DEMO_ORG_ID, TestEnv, is_not_found};
+    use anyhow::Result;
+    use serial_test::serial;
+
+    #[tokio::test]
+    #[serial]
+    async fn create_then_get_returns_asset_scoped_to_ctx_org() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let brp_id = env.create_brp("test_asset_brp").await?;
+        let id = env.create_asset("test_create_get", brp_id).await?;
+
+        let asset = AssetControllers::get(&env.ctx, &env.mm, id).await?;
+
+        assert_eq!(asset.id, id);
+        assert_eq!(asset.name, "test_create_get");
+        assert_eq!(asset.country_code, COUNTRY);
+        assert_eq!(asset.brp_id, brp_id);
+        assert_eq!(asset.org_id, DEMO_ORG_ID, "org_id must be set from ctx");
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn get_from_other_org_is_not_found() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let brp_id = env.create_brp("test_asset_brp").await?;
+        let id = env.create_asset("test_get_other_org", brp_id).await?;
+
+        let res = AssetControllers::get(&env.other_ctx()?, &env.mm, id).await;
+
+        assert!(is_not_found(&res, "asset", id), "{res:?}");
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn delete_removes_asset_and_is_not_repeatable() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let brp_id = env.create_brp("test_asset_brp").await?;
+        let id = env.create_asset("test_delete", brp_id).await?;
+
+        AssetControllers::delete(&env.ctx, &env.mm, id).await?;
+
+        let get_res = AssetControllers::get(&env.ctx, &env.mm, id).await;
+        assert!(is_not_found(&get_res, "asset", id), "{get_res:?}");
+        let delete_res = AssetControllers::delete(&env.ctx, &env.mm, id).await;
+        assert!(is_not_found(&delete_res, "asset", id), "{delete_res:?}");
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn delete_from_other_org_is_not_found_and_keeps_asset() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let brp_id = env.create_brp("test_asset_brp").await?;
+        let id = env.create_asset("test_delete_other_org", brp_id).await?;
+
+        let res = AssetControllers::delete(&env.other_ctx()?, &env.mm, id).await;
+
+        assert!(is_not_found(&res, "asset", id), "{res:?}");
+        let asset = AssetControllers::get(&env.ctx, &env.mm, id).await?;
+        assert_eq!(asset.id, id);
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn list_returns_only_ctx_org_assets() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let brp_id = env.create_brp("test_asset_brp").await?;
+        let ids = [
+            env.create_asset("test_list_1", brp_id).await?,
+            env.create_asset("test_list_2", brp_id).await?,
+        ];
+
+        let own = AssetControllers::list(&env.ctx, &env.mm).await?;
+        let other = AssetControllers::list(&env.other_ctx()?, &env.mm).await?;
+
+        assert!(own.iter().all(|asset| asset.org_id == DEMO_ORG_ID));
+        for id in ids {
+            assert!(own.iter().any(|asset| asset.id == id), "missing {id}");
+            assert!(other.iter().all(|asset| asset.id != id), "leaked {id}");
+        }
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn create_with_brp_of_other_org_is_rejected() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let brp_id = env.create_brp("test_asset_brp").await?;
+        let asset_c = AssetForCreate {
+            name: "test_cross_org_brp".to_string(),
+            country_code: COUNTRY.to_string(),
+            brp_id,
+        };
+        let res = AssetControllers::create(&env.other_ctx()?, &env.mm, asset_c).await;
+
+        assert!(matches!(res, Err(Error::SeaOrm(_))), "{res:?}");
+        env.teardown().await
+    }
+}
+
+// endregion:         --- Tests

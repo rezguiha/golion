@@ -9,6 +9,8 @@ pub mod asset_bsp;
 pub mod brp;
 pub mod bsp;
 pub(crate) mod store;
+#[cfg(test)]
+mod test_utils;
 // endregion:      --- Modules
 
 use crate::model::store::Db;
