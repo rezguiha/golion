@@ -1,0 +1,116 @@
+/// Shared fixtures for the model database unit tests.
+/// The tests are run also serially to avoid tests running in
+/// parallel affecting others as they share same db.
+use crate::Error;
+use crate::ctx::Ctx;
+use crate::entity::sea_orm_active_enums::AncillaryServiceType;
+use crate::model::ModelManager;
+use crate::model::asset::{AssetControllers, AssetForCreate};
+use crate::model::brp::{BrpControllers, BrpForCreate};
+use crate::model::bsp::{BspControllers, BspForCreate};
+use anyhow::Result;
+
+// region:      --- Constants
+
+/// Seeded by the organization migration.
+pub(super) const DEMO_ORG_ID: i64 = 1;
+pub(super) const OTHER_ORG_ID: i64 = i64::MAX;
+/// Seeded by ancillary_market migration.
+pub(super) const COUNTRY: &str = "FRA";
+pub(super) const SERVICE_TYPE: AncillaryServiceType = AncillaryServiceType::Fcr;
+
+// endregion:   --- Constants
+
+// region:      --- Test Environment
+
+pub(super) struct TestEnv {
+    pub(super) mm: ModelManager,
+    pub(super) ctx: Ctx,
+    brp_ids: Vec<i64>,
+    asset_ids: Vec<i64>,
+    bsp_ids: Vec<i64>,
+}
+
+impl TestEnv {
+    pub(super) async fn new() -> Result<Self> {
+        Ok(Self {
+            mm: ModelManager::try_new().await?,
+            ctx: Ctx::new(1, DEMO_ORG_ID)?,
+            brp_ids: Vec::new(),
+            asset_ids: Vec::new(),
+            bsp_ids: Vec::new(),
+        })
+    }
+
+    /// A tenant that owns nothing.
+    pub(super) fn other_ctx(&self) -> Result<Ctx> {
+        Ok(Ctx::new(1, OTHER_ORG_ID)?)
+    }
+
+    pub(super) async fn create_brp(&mut self, name: &str) -> Result<i64> {
+        let brp_c =
+            BrpForCreate { name: name.to_string(), country_code: COUNTRY.to_string() };
+        let id = BrpControllers::create(&self.ctx, &self.mm, brp_c).await?;
+        self.brp_ids.push(id);
+        Ok(id)
+    }
+
+    pub(super) async fn create_asset(&mut self, name: &str, brp_id: i64) -> Result<i64> {
+        let asset_c = AssetForCreate {
+            name: name.to_string(),
+            country_code: COUNTRY.to_string(),
+            brp_id,
+        };
+        let id = AssetControllers::create(&self.ctx, &self.mm, asset_c).await?;
+        self.asset_ids.push(id);
+        Ok(id)
+    }
+
+    pub(super) async fn create_bsp(&mut self, name: &str) -> Result<i64> {
+        let bsp_c = BspForCreate {
+            name: name.to_string(),
+            country_code: COUNTRY.to_string(),
+            service_type: SERVICE_TYPE,
+        };
+        let id = BspControllers::create(&self.ctx, &self.mm, bsp_c).await?;
+        self.bsp_ids.push(id);
+        Ok(id)
+    }
+
+    /// Deletes every recorded row in FK order: BSPs (cascade to their
+    /// associations), then assets, then BRPs. Rows a test already deleted
+    /// are skipped.
+    pub(super) async fn teardown(self) -> Result<()> {
+        let (ctx, mm) = (&self.ctx, &self.mm);
+        for id in self.bsp_ids {
+            ignore_not_found(BspControllers::delete(ctx, mm, id).await)?;
+        }
+        for id in self.asset_ids {
+            ignore_not_found(AssetControllers::delete(ctx, mm, id).await)?;
+        }
+        for id in self.brp_ids {
+            ignore_not_found(BrpControllers::delete(ctx, mm, id).await)?;
+        }
+        Ok(())
+    }
+}
+
+// endregion:   --- Test Environment
+
+// region:      --- Assertions
+
+pub(super) fn is_not_found(res: &crate::Result<impl Sized>, name: &str, id: i64) -> bool {
+    matches!(
+        res,
+        Err(Error::EntityNotFound { name: n, id: i }) if *n == name && *i == id
+    )
+}
+
+fn ignore_not_found(res: crate::Result<()>) -> crate::Result<()> {
+    match res {
+        Err(Error::EntityNotFound { .. }) => Ok(()),
+        other => other,
+    }
+}
+
+// endregion:   --- Assertions
