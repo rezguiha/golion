@@ -27,11 +27,12 @@ use lib_domain::market::market_type::{
 };
 use lib_domain::temporal::grid::RegularTimeGrid;
 use lib_domain::temporal::step::Step;
+use serde_json::json;
 use uuid::Uuid;
 const NB_ASSETS: u8 = 10;
 const NB_BRP: u8 = 2;
 const NB_BSP: u8 = 3;
-
+// region: Helpers Optimization
 fn create_bess_asset(asset_id: Uuid, grid: &RegularTimeGrid) -> AssetData {
     let availability = grid
         .iter()
@@ -142,6 +143,7 @@ fn create_ancillary_revenue(
             .collect(),
     }
 }
+// endregion: Helpers Optimization
 /// Temporary simple test of sending assetdata as a payload
 /// on optimize endpoint.
 #[tokio::test]
@@ -278,17 +280,47 @@ async fn test_optimize_bess() -> Result<()> {
     Ok(())
 }
 
+// region: Helpers Crud
+
 async fn seed_brp(
     name: impl Into<String>,
     country_code: impl Into<String>,
 ) -> Result<i64> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
-    // Test crud Brp
     let brp_c = BrpForCreate { country_code: country_code.into(), name: name.into() };
     let result = hc.do_post("/brps", serde_json::to_value(brp_c)?).await?;
     result.print().await?;
     Ok(result.json_body_as()?)
 }
+
+async fn seed_bsp(
+    name: impl Into<String>,
+    country_code: impl Into<String>,
+    service_type: AncillaryServiceType,
+) -> Result<i64> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    let bsp_c = BspForCreate {
+        country_code: country_code.into(),
+        name: name.into(),
+        service_type,
+    };
+    let result = hc.do_post("/bsps", serde_json::to_value(bsp_c)?).await?;
+    result.print().await?;
+    Ok(result.json_body_as()?)
+}
+async fn seed_asset(
+    name: impl Into<String>,
+    country_code: impl Into<String>,
+    brp_id: i64,
+) -> Result<i64> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    let asset_c =
+        AssetForCreate { country_code: country_code.into(), name: name.into(), brp_id };
+    let result = hc.do_post("/assets", serde_json::to_value(asset_c)?).await?;
+    result.print().await?;
+    Ok(result.json_body_as()?)
+}
+// endregion: Helpers Crud
 #[tokio::test]
 async fn test_brp_crud() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
@@ -304,15 +336,8 @@ async fn test_brp_crud() -> Result<()> {
 #[tokio::test]
 async fn test_asset_crud() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
-    let brp_id = seed_brp("test_brp_quick_dev", "FRA").await?;
-    let asset_c = AssetForCreate {
-        country_code: "FRA".to_string(),
-        name: "test_asset_quick_dev".to_string(),
-        brp_id,
-    };
-    let result = hc.do_post("/assets", serde_json::to_value(asset_c)?).await?;
-    result.print().await?;
-    let asset_id: i64 = result.json_body_as()?;
+    let brp_id = seed_brp("test_asset_quick_dev", "FRA").await?;
+    let asset_id = seed_asset("test_asset_quick_dev", "FRA", brp_id).await?;
     hc.do_get(&format!("/asset/{asset_id:?}")).await?.print().await?;
     let result = hc.do_delete(&format!("/asset/{asset_id:?}")).await?;
     result.print().await?;
@@ -324,18 +349,31 @@ async fn test_asset_crud() -> Result<()> {
 #[tokio::test]
 async fn test_bsp_crud() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
-    let bsp_c = BspForCreate {
-        country_code: "FRA".into(),
-        name: "test_bsp_quick_dev".to_string(),
-        service_type: AncillaryServiceType::Fcr,
-    };
-    let result = hc.do_post("/bsps", serde_json::to_value(bsp_c)?).await?;
-    result.print().await?;
-    let bsp_id: i64 = result.json_body_as()?;
-    hc.do_get(&format!("/bsp/{bsp_id:?}")).await?.print().await?;
-    let result = hc.do_delete(&format!("/bsp/{bsp_id:?}")).await?;
+    let bsp_id = seed_bsp("test_bsp_quick_dev", "FRA", AncillaryServiceType::Fcr).await?;
+    hc.do_get(&format!("/bsps/{bsp_id:?}")).await?.print().await?;
+    let result = hc.do_delete(&format!("/bsps/{bsp_id:?}")).await?;
     result.print().await?;
     let result = hc.do_get("/bsps/list").await?;
     result.print().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_bsp_asset_association() -> Result<()> {
+    let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
+    let bsp_id = seed_bsp(
+        "test_bsp_asset_association_quick_dev",
+        "FRA",
+        AncillaryServiceType::Fcr,
+    )
+    .await?;
+    let brp_id = seed_brp("test_bsp_asset_association_quick_dev", "FRA").await?;
+    let asset_id =
+        seed_asset("test_bsp_asset_association_quick_dev", "FRA", brp_id).await?;
+
+    hc.do_put(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}"), json!(())).await?;
+    hc.do_get(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}")).await?.print().await?;
+    hc.do_delete(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}")).await?;
+    hc.do_get(&format!("/bsps/{bsp_id:?}/assets")).await?.print().await?;
     Ok(())
 }
