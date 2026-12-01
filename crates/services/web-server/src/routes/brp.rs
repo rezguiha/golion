@@ -17,9 +17,9 @@ use std::sync::Arc;
 pub fn router(mm: Arc<ModelManager>) -> Router {
     Router::new()
         .route("/brps", post(create_brp_handler))
-        .route("/brps/list", get(list_brp_handler))
-        .route("/brp/{brp_id}", delete(delete_brp_handler))
-        .route("/brp/{brp_id}", get(get_brp_handler))
+        .route("/brps", get(list_brp_handler))
+        .route("/brps/{brp_id}", delete(delete_brp_handler))
+        .route("/brps/{brp_id}", get(get_brp_handler))
         .route_layer(from_fn(mw_ctx_require))
         .with_state(mm)
 }

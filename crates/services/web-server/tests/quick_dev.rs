@@ -325,10 +325,10 @@ async fn seed_asset(
 async fn test_brp_crud() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
     let brp_id = seed_brp("test_brp_quick_dev", "FRA").await?;
-    hc.do_get(&format!("/brp/{brp_id:?}")).await?.print().await?;
-    let result = hc.do_delete(&format!("/brp/{brp_id:?}")).await?;
+    hc.do_get(&format!("/brps/{brp_id:?}")).await?.print().await?;
+    let result = hc.do_delete(&format!("/brps/{brp_id:?}")).await?;
     result.print().await?;
-    let result = hc.do_get("/brps/list").await?;
+    let result = hc.do_get("/brps").await?;
     result.print().await?;
     Ok(())
 }
@@ -338,10 +338,10 @@ async fn test_asset_crud() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
     let brp_id = seed_brp("test_asset_quick_dev", "FRA").await?;
     let asset_id = seed_asset("test_asset_quick_dev", "FRA", brp_id).await?;
-    hc.do_get(&format!("/asset/{asset_id:?}")).await?.print().await?;
-    let result = hc.do_delete(&format!("/asset/{asset_id:?}")).await?;
+    hc.do_get(&format!("/assets/{asset_id:?}")).await?.print().await?;
+    let result = hc.do_delete(&format!("/assets/{asset_id:?}")).await?;
     result.print().await?;
-    let result = hc.do_get("/assets/list").await?;
+    let result = hc.do_get("/assets").await?;
     result.print().await?;
     Ok(())
 }
@@ -353,7 +353,7 @@ async fn test_bsp_crud() -> Result<()> {
     hc.do_get(&format!("/bsps/{bsp_id:?}")).await?.print().await?;
     let result = hc.do_delete(&format!("/bsps/{bsp_id:?}")).await?;
     result.print().await?;
-    let result = hc.do_get("/bsps/list").await?;
+    let result = hc.do_get("/bsps").await?;
     result.print().await?;
     Ok(())
 }

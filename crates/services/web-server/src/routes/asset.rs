@@ -7,7 +7,7 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     middleware::from_fn,
-    routing::{delete, get, post},
+    routing::{get, post},
 };
 use lib_core::model::{
     ModelManager,
@@ -16,10 +16,8 @@ use lib_core::model::{
 use std::sync::Arc;
 pub fn router(mm: Arc<ModelManager>) -> Router {
     Router::new()
-        .route("/assets", post(create_asset_handler))
-        .route("/assets/list", get(list_asset_handler))
-        .route("/asset/{asset_id}", delete(delete_asset_handler))
-        .route("/asset/{asset_id}", get(get_asset_handler))
+        .route("/assets", post(create_asset_handler).get(list_asset_handler))
+        .route("/assets/{asset_id}", get(get_asset_handler).delete(delete_asset_handler))
         .route_layer(from_fn(mw_ctx_require))
         .with_state(mm)
 }
