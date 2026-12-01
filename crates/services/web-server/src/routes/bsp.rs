@@ -21,8 +21,7 @@ use std::sync::Arc;
 pub fn router(mm: Arc<ModelManager>) -> Router {
     Router::new()
         // Bsp Crud Operations
-        .route("/bsps", post(create_bsp_handler))
-        .route("/bsps", get(list_bsp_handler))
+        .route("/bsps", post(create_bsp_handler).get(list_bsp_handler))
         .route("/bsps/{bsp_id}", get(get_bsp_handler).delete(delete_bsp_handler))
         // Asset Bsp Association Operations
         .route(
