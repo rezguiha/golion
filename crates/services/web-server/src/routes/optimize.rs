@@ -1,4 +1,3 @@
-use crate::error::ServerError;
 use axum::{Json, Router, routing::post};
 use axum_valid::Garde;
 use lib_contract::optimization::input::OptimizationInput;
@@ -20,7 +19,7 @@ pub fn router() -> Router {
 /// async workers free to serve other requests.
 async fn handler(
     Garde(Json(input)): Garde<Json<OptimizationInput>>,
-) -> Result<Json<OptimizationOutput>, ServerError> {
+) -> crate::Result<Json<OptimizationOutput>> {
     let start = Instant::now();
     let problem = OptimizationProblem::try_from(input)?;
     info!("{:<12} - {:?}\n", "OPTIMIZATION PROBLEM CONSTRUCTION IN : ", start.elapsed());

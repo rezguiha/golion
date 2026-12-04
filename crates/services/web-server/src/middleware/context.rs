@@ -6,7 +6,7 @@ use axum::{
 use lib_core::ctx::Ctx;
 use tracing::debug;
 
-use crate::error::ServerError;
+/// Middleware that extracts the authentication context need such as user and organization ids.
 pub(crate) async fn mw_ctx_resolver(mut req: Request, next: Next) -> Response {
     // Temporary dummy ctx waiting implementation of authentication
     // and authorization implementation
@@ -16,12 +16,12 @@ pub(crate) async fn mw_ctx_resolver(mut req: Request, next: Next) -> Response {
     debug!("Context Resolved: {:?}", demo_ctx);
     next.run(req).await
 }
-
+/// Middleware on routes that require being authenticated.
 pub(crate) async fn mw_ctx_require(
-    ctx: core::result::Result<CtxW, ServerError>,
+    ctx: crate::Result<CtxW>,
     req: Request,
     next: Next,
-) -> Result<Response, ServerError> {
+) -> crate::Result<Response> {
     ctx?;
     Ok(next.run(req).await)
 }
@@ -29,7 +29,7 @@ pub(crate) async fn mw_ctx_require(
 #[derive(Debug, Clone)]
 pub struct CtxW(pub Ctx);
 impl<S: Send + Sync> FromRequestParts<S> for CtxW {
-    type Rejection = ServerError;
+    type Rejection = crate::Error;
     async fn from_request_parts(
         parts: &mut axum::http::request::Parts,
         _state: &S,
@@ -41,7 +41,7 @@ impl<S: Send + Sync> FromRequestParts<S> for CtxW {
             .ok_or(CtxExtError::CtxNotInRequestExt)?
             .clone()
             .map(CtxW)
-            .map_err(ServerError::CtxExt)
+            .map_err(crate::Error::CtxExt)
     }
 }
 #[derive(Debug, Clone)]

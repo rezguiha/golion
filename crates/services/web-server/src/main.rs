@@ -3,14 +3,14 @@ mod app;
 mod error;
 mod middleware;
 mod routes;
+pub use self::error::{Error, Result};
 // endregion:      --- Modules
-use crate::error::ServerError;
 use lib_core::model::ModelManager;
 use std::sync::Arc;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 #[tokio::main]
-async fn main() -> Result<(), ServerError> {
+async fn main() -> crate::Result<()> {
     tracing_subscriber::fmt()
         .with_target(false)
         .with_env_filter(EnvFilter::from_default_env())

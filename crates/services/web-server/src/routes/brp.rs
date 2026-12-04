@@ -1,8 +1,5 @@
 /// Brp related handlers and routes.
-use crate::{
-    error::ServerError,
-    middleware::context::{CtxW, mw_ctx_require},
-};
+use crate::middleware::context::{CtxW, mw_ctx_require};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -28,7 +25,7 @@ async fn create_brp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Json(brp_c): Json<BrpForCreate>,
-) -> Result<Json<i64>, ServerError> {
+) -> crate::Result<Json<i64>> {
     let id = BrpControllers::create(&ctx.0, &mm, brp_c).await?;
     Ok(Json(id))
 }
@@ -37,7 +34,7 @@ async fn delete_brp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(brp_id): Path<i64>,
-) -> Result<(), ServerError> {
+) -> crate::Result<()> {
     BrpControllers::delete(&ctx.0, &mm, brp_id).await?;
     Ok(())
 }
@@ -46,13 +43,13 @@ async fn get_brp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(brp_id): Path<i64>,
-) -> Result<Json<Brp>, ServerError> {
+) -> crate::Result<Json<Brp>> {
     let brp = BrpControllers::get(&ctx.0, &mm, brp_id).await?;
     Ok(Json(brp))
 }
 async fn list_brp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
-) -> Result<Json<Vec<Brp>>, ServerError> {
+) -> crate::Result<Json<Vec<Brp>>> {
     Ok(Json(BrpControllers::list(&ctx.0, &mm).await?))
 }
