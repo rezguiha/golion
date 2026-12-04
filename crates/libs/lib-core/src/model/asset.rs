@@ -183,7 +183,7 @@ mod tests {
         };
         let res = AssetControllers::create(&env.other_ctx()?, &env.mm, asset_c).await;
 
-        assert!(matches!(res, Err(Error::SeaOrm(_))), "{res:?}");
+        assert!(matches!(res, Err(Error::Conflict(_))), "{res:?}");
         env.teardown().await
     }
 }
