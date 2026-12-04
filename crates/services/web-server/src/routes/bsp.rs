@@ -1,8 +1,5 @@
 /// Bsp related handlers and routes.
-use crate::{
-    error::ServerError,
-    middleware::context::{CtxW, mw_ctx_require},
-};
+use crate::middleware::context::{CtxW, mw_ctx_require};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -39,7 +36,7 @@ async fn create_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Json(bsp_c): Json<BspForCreate>,
-) -> Result<Json<i64>, ServerError> {
+) -> crate::Result<Json<i64>> {
     let id = BspControllers::create(&ctx.0, &mm, bsp_c).await?;
     Ok(Json(id))
 }
@@ -48,7 +45,7 @@ async fn delete_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(bsp_id): Path<i64>,
-) -> Result<(), ServerError> {
+) -> crate::Result<()> {
     BspControllers::delete(&ctx.0, &mm, bsp_id).await?;
     Ok(())
 }
@@ -57,14 +54,14 @@ async fn get_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(bsp_id): Path<i64>,
-) -> Result<Json<Bsp>, ServerError> {
+) -> crate::Result<Json<Bsp>> {
     let bsp = BspControllers::get(&ctx.0, &mm, bsp_id).await?;
     Ok(Json(bsp))
 }
 async fn list_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
-) -> Result<Json<Vec<Bsp>>, ServerError> {
+) -> crate::Result<Json<Vec<Bsp>>> {
     Ok(Json(BspControllers::list(&ctx.0, &mm).await?))
 }
 // endregion: Crud Handlers
@@ -79,7 +76,7 @@ async fn assign_asset_to_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
-) -> Result<(), ServerError> {
+) -> crate::Result<()> {
     AssetBspControllers::assign(&ctx.0, &mm, asset_id, bsp_id).await?;
     Ok(())
 }
@@ -88,7 +85,7 @@ async fn unassign_asset_from_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
-) -> Result<(), ServerError> {
+) -> crate::Result<()> {
     AssetBspControllers::unassign(&ctx.0, &mm, asset_id, bsp_id).await?;
     Ok(())
 }
@@ -96,14 +93,14 @@ async fn get_bsp_asset_association_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
-) -> Result<Json<AssetBspAssociation>, ServerError> {
+) -> crate::Result<Json<AssetBspAssociation>> {
     Ok(Json(AssetBspControllers::get(&ctx.0, &mm, asset_id, bsp_id).await?))
 }
 async fn list_associated_assets_for_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(bsp_id): Path<i64>,
-) -> Result<Json<Vec<AssetBspAssociation>>, ServerError> {
+) -> crate::Result<Json<Vec<AssetBspAssociation>>> {
     Ok(Json(AssetBspControllers::list_asset_associations(&ctx.0, &mm, bsp_id).await?))
 }
 
