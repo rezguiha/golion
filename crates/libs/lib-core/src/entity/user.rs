@@ -7,12 +7,21 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "user")]
 pub struct Model {
-    #[sea_orm(primary_key)]
+    #[sea_orm(primary_key, unique_key = "user_id_org_id_idx")]
     #[serde(skip_deserializing)]
     pub id: i64,
     #[sea_orm(unique)]
     pub user_name: String,
+    #[sea_orm(unique_key = "user_id_org_id_idx")]
     pub org_id: i64,
+    #[sea_orm(has_many)]
+    pub assets: HasMany<super::asset::Entity>,
+    #[sea_orm(has_many)]
+    pub asset_bsp_associations: HasMany<super::asset_bsp_association::Entity>,
+    #[sea_orm(has_many)]
+    pub brps: HasMany<super::brp::Entity>,
+    #[sea_orm(has_many)]
+    pub bsps: HasMany<super::bsp::Entity>,
     #[sea_orm(
         belongs_to,
         from = "org_id",

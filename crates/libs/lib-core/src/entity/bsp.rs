@@ -18,6 +18,8 @@ pub struct Model {
     pub country_code: String,
     #[sea_orm(unique_key = "bsp_id_org_id_country_code_service_type_key")]
     pub service_type: AncillaryServiceType,
+    pub created_at: DateTimeWithTimeZone,
+    pub created_by: i64,
     #[sea_orm(
         belongs_to,
         from = "(country_code, service_type)",
@@ -26,6 +28,8 @@ pub struct Model {
         on_delete = "NoAction"
     )]
     pub ancillary_market: BelongsTo<super::ancillary_market::Entity>,
+    #[sea_orm(has_many)]
+    pub asset_bsp_associations: HasMany<super::asset_bsp_association::Entity>,
     #[sea_orm(
         belongs_to,
         from = "org_id",
@@ -34,8 +38,14 @@ pub struct Model {
         on_delete = "Cascade"
     )]
     pub organization: BelongsTo<super::organization::Entity>,
-    #[sea_orm(has_many, via = "asset_bsp_association")]
-    pub assets: HasMany<super::asset::Entity>,
+    #[sea_orm(
+        belongs_to,
+        from = "(created_by, org_id)",
+        to = "(org_id, id, org_id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

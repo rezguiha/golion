@@ -14,6 +14,8 @@ pub struct Model {
     pub org_id: i64,
     pub name: String,
     pub country_code: String,
+    pub created_at: DateTimeWithTimeZone,
+    pub created_by: i64,
     #[sea_orm(has_many)]
     pub assets: HasMany<super::asset::Entity>,
     #[sea_orm(
@@ -32,6 +34,14 @@ pub struct Model {
         on_delete = "Cascade"
     )]
     pub organization: BelongsTo<super::organization::Entity>,
+    #[sea_orm(
+        belongs_to,
+        from = "(created_by, org_id)",
+        to = "(org_id, id, org_id, id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

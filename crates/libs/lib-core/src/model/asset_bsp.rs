@@ -27,6 +27,8 @@ impl AssetBspControllers {
             bsp_id: Set(bsp.id),
             country_code: Set(bsp.country_code),
             service_type: Set(bsp.service_type),
+            created_by: Set(ctx.user_id()),
+            ..Default::default()
         }
         .insert(conn)
         .await?;

@@ -44,6 +44,7 @@ impl AssetControllers {
     ) -> crate::Result<i64> {
         let mut asset = asset_c.into_active_model();
         asset.set(asset::Column::OrgId, ctx.org_id().into());
+        asset.set(asset::Column::CreatedBy, ctx.user_id().into());
 
         let asset = asset.insert(&mm.db().conn).await?;
         Ok(asset.id)

@@ -17,6 +17,8 @@ pub struct Model {
     #[serde(skip_deserializing)]
     pub country_code: String,
     pub service_type: AncillaryServiceType,
+    pub created_at: DateTimeWithTimeZone,
+    pub created_by: i64,
     #[sea_orm(
         belongs_to,
         from = "(asset_id, org_id, country_code)",
@@ -33,6 +35,14 @@ pub struct Model {
         on_delete = "Cascade"
     )]
     pub bsp: BelongsTo<super::bsp::Entity>,
+    #[sea_orm(
+        belongs_to,
+        from = "(created_by, org_id)",
+        to = "(org_id, id, org_id, id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

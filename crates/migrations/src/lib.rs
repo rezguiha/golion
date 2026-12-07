@@ -10,6 +10,7 @@ mod m20261123_152956_create_asset;
 mod m20261123_162219_create_asset_bsp_association;
 mod m20261129_135256_add_more_supported_countries;
 mod m20261129_142338_add_supported_country_ancillary_services;
+mod m20261204_152931_add_creation_information;
 
 pub struct Migrator;
 
@@ -29,6 +30,7 @@ impl MigratorTrait for Migrator {
             Box::new(
                 m20261129_142338_add_supported_country_ancillary_services::Migration,
             ),
+            Box::new(m20261204_152931_add_creation_information::Migration),
         ]
     }
 }
