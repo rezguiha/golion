@@ -44,7 +44,7 @@ impl BspControllers {
     ) -> crate::Result<i64> {
         let mut bsp = bsp_c.into_active_model();
         bsp.set(bsp::Column::OrgId, ctx.org_id().into());
-
+        bsp.set(bsp::Column::CreatedBy, ctx.user_id().into());
         let bsp = bsp.insert(&mm.db().conn).await?;
         Ok(bsp.id)
     }

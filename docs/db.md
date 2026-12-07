@@ -13,6 +13,8 @@ erDiagram
         bigint brp_id FK
         varchar name
         char country_code UK
+        timestamptz created_at
+        bigint created_by FK
     }
     asset_bsp_association {
         bigint asset_id PK,FK
@@ -20,12 +22,16 @@ erDiagram
         bigint bsp_id FK
         char country_code PK,FK
         enum service_type FK
+        timestamptz created_at
+        bigint created_by FK
     }
     brp {
         bigint id PK
         bigint org_id FK,UK
         varchar name
         char country_code FK
+        timestamptz created_at
+        bigint created_by FK
     }
     bsp {
         bigint id PK
@@ -33,6 +39,8 @@ erDiagram
         varchar name
         char country_code FK,UK
         enum service_type FK,UK
+        timestamptz created_at
+        bigint created_by FK
     }
     country {
         char code PK
@@ -44,16 +52,19 @@ erDiagram
     user {
         bigint id PK
         varchar user_name UK
-        bigint org_id FK
+        bigint org_id FK,UK
     }
     ancillary_market }o--|| country : "country_code"
     asset }o--|| brp : "brp_id, org_id"
-    asset }o--o{ bsp : "[asset_bsp_association]"
+    asset }o--|| user : "created_by, org_id"
     asset_bsp_association }o--|| asset : "asset_id, org_id, country_code"
     asset_bsp_association }o--|| bsp : "bsp_id, org_id, country_code, service_type"
+    asset_bsp_association }o--|| user : "created_by, org_id"
     brp }o--|| country : "country_code"
     brp }o--|| organization : "org_id"
+    brp }o--|| user : "created_by, org_id"
     bsp }o--|| ancillary_market : "country_code, service_type"
     bsp }o--|| organization : "org_id"
+    bsp }o--|| user : "created_by, org_id"
     user }o--|| organization : "org_id"
 ```

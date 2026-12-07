@@ -41,7 +41,7 @@ impl BrpControllers {
     ) -> crate::Result<i64> {
         let mut brp = brp_c.into_active_model();
         brp.set(brp::Column::OrgId, ctx.org_id().into());
-
+        brp.set(brp::Column::CreatedBy, ctx.user_id().into());
         let brp = brp.insert(&mm.db().conn).await?;
         Ok(brp.id)
     }
