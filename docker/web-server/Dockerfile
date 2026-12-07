@@ -23,7 +23,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 FROM debian:trixie-slim
 RUN useradd --system golion
-COPY sql/dev_initial sql/dev_initial
 COPY --from=build /usr/local/bin/web-server /usr/local/bin/web-server
 USER golion
 CMD ["web-server"]
