@@ -43,7 +43,7 @@ impl MigrationTrait for Migration {
             .into_table(User::Table)
             .columns([User::Id, User::OrgId, User::UserName])
             .values_panic([0.into(), 0.into(), "root".into()])
-            .values_panic([1.into(), 0.into(), "demo_user".into()])
+            .values_panic([1.into(), 1.into(), "demo_user".into()])
             .to_owned();
         manager.execute(insert).await?;
         Ok(())
