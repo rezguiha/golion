@@ -575,8 +575,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
+ "js-sys",
  "num-traits",
  "serde",
+ "wasm-bindgen",
  "windows-link",
 ]
 
@@ -1741,16 +1743,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "jiff-sqlx"
-version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6639870bba69eee8eb23555a5fe8c554f7731c5692c1a4abf834eba77414491"
-dependencies = [
- "jiff",
- "sqlx",
-]
-
-[[package]]
 name = "jiff-static"
 version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1880,8 +1872,10 @@ name = "lib-core"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "config",
  "derive_more",
+ "jiff",
  "migrations",
  "sea-orm",
  "serde",
@@ -2803,7 +2797,8 @@ dependencies = [
 [[package]]
 name = "sea-orm"
 version = "2.0.4"
-source = "git+https://github.com/SeaQL/sea-orm?rev=c453c64eb0a586299e5d7d254d092ba62c2dbd97#c453c64eb0a586299e5d7d254d092ba62c2dbd97"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40bc08e0aa1963295a30473f98d9b4c9c2b0b3a028381e0143cb2647d0a59a32"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2813,8 +2808,6 @@ dependencies = [
  "derive_more",
  "futures-util",
  "itertools 0.14.0",
- "jiff",
- "jiff-sqlx",
  "log",
  "mac_address",
  "ouroboros",
@@ -2841,7 +2834,8 @@ dependencies = [
 [[package]]
 name = "sea-orm-arrow"
 version = "2.0.0-rc.5"
-source = "git+https://github.com/SeaQL/sea-orm?rev=c453c64eb0a586299e5d7d254d092ba62c2dbd97#c453c64eb0a586299e5d7d254d092ba62c2dbd97"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce2edbdc3c8e00e855d7911b6c6c4048f61c28eba40a1d40456f363d7b4969a4"
 dependencies = [
  "arrow",
  "sea-query",
@@ -2851,7 +2845,8 @@ dependencies = [
 [[package]]
 name = "sea-orm-cli"
 version = "2.0.4"
-source = "git+https://github.com/SeaQL/sea-orm?rev=c453c64eb0a586299e5d7d254d092ba62c2dbd97#c453c64eb0a586299e5d7d254d092ba62c2dbd97"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "04469c4a54e7271fe3fe2b8140102a2cd2eb7e48129a3afcd013b9909ddebc3c"
 dependencies = [
  "chrono",
  "clap",
@@ -2870,7 +2865,8 @@ dependencies = [
 [[package]]
 name = "sea-orm-macros"
 version = "2.0.4"
-source = "git+https://github.com/SeaQL/sea-orm?rev=c453c64eb0a586299e5d7d254d092ba62c2dbd97#c453c64eb0a586299e5d7d254d092ba62c2dbd97"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "91fa8c81c20fc8cfe78d22d9a2721ca5ef151dc4a8a7b372de218aaba33733fa"
 dependencies = [
  "heck 0.5.0",
  "itertools 0.14.0",
@@ -2878,7 +2874,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "sea-bae",
- "serde_derive_internals",
  "syn 2.0.119",
  "unicode-ident",
 ]
@@ -2886,7 +2881,8 @@ dependencies = [
 [[package]]
 name = "sea-orm-migration"
 version = "2.0.4"
-source = "git+https://github.com/SeaQL/sea-orm?rev=c453c64eb0a586299e5d7d254d092ba62c2dbd97#c453c64eb0a586299e5d7d254d092ba62c2dbd97"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07970137dbbed6daf56a2429db349abfb68ed1c79206957c30d4a0e9ea808c08"
 dependencies = [
  "async-trait",
  "clap",
@@ -3027,17 +3023,6 @@ name = "serde_derive"
 version = "1.0.228"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "serde_derive_internals"
-version = "0.29.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18d26a20a969b9e3fdf2fc2d9f21eda6c40e2de84c9408bb5d3b05d499aae711"
 dependencies = [
  "proc-macro2",
  "quote",

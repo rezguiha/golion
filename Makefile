@@ -80,5 +80,5 @@ generate-entities:
 	    --output-dir $(ENTITY_DIR) \
 	    --with-serde both \
 	    --entity-format dense \
-	    --date-time-crate jiff \
+	    --date-time-crate chrono \
 	    --serde-skip-deserializing-primary-key

@@ -8,8 +8,8 @@ members = [
     # -- Application Services
     "crates/services/web-server",
     # -- Migration
-    "crates/migrations"
-    ]
+    "crates/migrations",
+]
 resolver = "2"
 
 [workspace.package]
