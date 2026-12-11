@@ -311,11 +311,9 @@ async fn seed_bsp(
 async fn seed_asset(
     name: impl Into<String>,
     country_code: impl Into<String>,
-    brp_id: i64,
 ) -> Result<i64> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
-    let asset_c =
-        AssetForCreate { country_code: country_code.into(), name: name.into(), brp_id };
+    let asset_c = AssetForCreate { country_code: country_code.into(), name: name.into() };
     let result = hc.do_post("/assets", serde_json::to_value(asset_c)?).await?;
     result.print().await?;
     Ok(result.json_body_as()?)
@@ -336,8 +334,7 @@ async fn test_brp_crud() -> Result<()> {
 #[tokio::test]
 async fn test_asset_crud() -> Result<()> {
     let hc = httpc_test::new_client("http://127.0.0.1:8080")?;
-    let brp_id = seed_brp("test_asset_quick_dev", "FRA").await?;
-    let asset_id = seed_asset("test_asset_quick_dev", "FRA", brp_id).await?;
+    let asset_id = seed_asset("test_asset_quick_dev", "FRA").await?;
     hc.do_get(&format!("/assets/{asset_id:?}")).await?.print().await?;
     let result = hc.do_delete(&format!("/assets/{asset_id:?}")).await?;
     result.print().await?;
@@ -367,13 +364,14 @@ async fn test_bsp_asset_association() -> Result<()> {
         AncillaryServiceType::Fcr,
     )
     .await?;
-    let brp_id = seed_brp("test_bsp_asset_association_quick_dev", "FRA").await?;
-    let asset_id =
-        seed_asset("test_bsp_asset_association_quick_dev", "FRA", brp_id).await?;
+    let asset_id = seed_asset("test_bsp_asset_association_quick_dev", "FRA").await?;
 
     hc.do_put(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}"), json!(())).await?;
     hc.do_get(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}")).await?.print().await?;
     hc.do_delete(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}")).await?;
     hc.do_get(&format!("/bsps/{bsp_id:?}/assets")).await?.print().await?;
+    // Clean up
+    hc.do_delete(&format!("/assets/{asset_id:?}")).await?;
+    hc.do_delete(&format!("/bsps/{bsp_id:?}")).await?;
     Ok(())
 }

@@ -43,7 +43,28 @@ impl Migration {
         ]
     }
 }
-
+/// Creates statement for created_at , created_by columns
+pub(super) fn add_creation_columns_statement(
+    table_name: String,
+    table_org_id_col_name: String,
+) -> TableAlterStatement {
+    Table::alter()
+        .table(table_name.clone())
+        .add_column(timestamp_with_time_zone_default_now(CreationInfoCols::CreatedAt))
+        .add_column(big_integer(CreationInfoCols::CreatedBy))
+        .add_foreign_key(
+            TableForeignKey::new()
+                .from_tbl(table_name)
+                .from_col(CreationInfoCols::CreatedBy)
+                .from_col(table_org_id_col_name)
+                .to_tbl(User::Table)
+                .to_col(User::Id)
+                .to_col(User::OrgId)
+                .on_delete(ForeignKeyAction::Restrict)
+                .on_update(ForeignKeyAction::Restrict),
+        )
+        .to_owned()
+}
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
@@ -59,24 +80,10 @@ impl MigrationTrait for Migration {
         manager.execute(user_unique_constraint).await?;
         // Set constraint on creation user id to point to user table.
         for tenant_table_iden in Self::tenant_tables_iden() {
-            let alter_statement = Table::alter()
-                .table(tenant_table_iden.table_name.clone())
-                .add_column(timestamp_with_time_zone_default_now(
-                    CreationInfoCols::CreatedAt,
-                ))
-                .add_column(big_integer(CreationInfoCols::CreatedBy))
-                .add_foreign_key(
-                    TableForeignKey::new()
-                        .from_tbl(tenant_table_iden.table_name.clone())
-                        .from_col(CreationInfoCols::CreatedBy)
-                        .from_col(tenant_table_iden.org_id_col.clone())
-                        .to_tbl(User::Table)
-                        .to_col(User::Id)
-                        .to_col(User::OrgId)
-                        .on_delete(ForeignKeyAction::Restrict)
-                        .on_update(ForeignKeyAction::Restrict),
-                )
-                .to_owned();
+            let alter_statement = add_creation_columns_statement(
+                tenant_table_iden.table_name,
+                tenant_table_iden.org_id_col,
+            );
 
             manager.alter_table(alter_statement.to_owned()).await?;
         }

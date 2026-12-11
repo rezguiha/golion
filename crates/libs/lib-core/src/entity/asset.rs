@@ -12,7 +12,6 @@ pub struct Model {
     pub id: i64,
     #[sea_orm(unique_key = "asset_id_org_id_country_code_key")]
     pub org_id: i64,
-    pub brp_id: i64,
     pub name: String,
     #[sea_orm(unique_key = "asset_id_org_id_country_code_key")]
     pub country_code: String,
@@ -22,16 +21,8 @@ pub struct Model {
     pub asset_bsp_associations: HasMany<super::asset_bsp_association::Entity>,
     #[sea_orm(
         belongs_to,
-        from = "(brp_id, org_id)",
-        to = "(id, org_id)",
-        on_update = "NoAction",
-        on_delete = "NoAction"
-    )]
-    pub brp: BelongsTo<super::brp::Entity>,
-    #[sea_orm(
-        belongs_to,
         from = "(created_by, org_id)",
-        to = "(id, org_id, id, org_id)",
+        to = "(org_id, id, org_id, id)",
         on_update = "Restrict",
         on_delete = "Restrict"
     )]

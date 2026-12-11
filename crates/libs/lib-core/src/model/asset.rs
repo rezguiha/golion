@@ -13,7 +13,6 @@ pub struct Asset {
     pub id: i64,
     pub name: String,
     pub country_code: String,
-    pub brp_id: i64,
     pub org_id: i64,
 }
 
@@ -22,7 +21,6 @@ pub struct Asset {
 pub struct AssetForCreate {
     pub name: String,
     pub country_code: String,
-    pub brp_id: i64,
 }
 
 #[derive(Deserialize, DeriveIntoActiveModel)]
@@ -94,15 +92,13 @@ mod tests {
     #[serial]
     async fn create_then_get_returns_asset_scoped_to_ctx_org() -> Result<()> {
         let mut env = TestEnv::new().await?;
-        let brp_id = env.create_brp("test_asset_brp").await?;
-        let id = env.create_asset("test_create_get", brp_id).await?;
+        let id = env.create_asset("test_create_get").await?;
 
         let asset = AssetControllers::get(&env.ctx, &env.mm, id).await?;
 
         assert_eq!(asset.id, id);
         assert_eq!(asset.name, "test_create_get");
         assert_eq!(asset.country_code, COUNTRY);
-        assert_eq!(asset.brp_id, brp_id);
         assert_eq!(asset.org_id, DEMO_ORG_ID, "org_id must be set from ctx");
         env.teardown().await
     }
@@ -111,8 +107,7 @@ mod tests {
     #[serial]
     async fn get_from_other_org_is_not_found() -> Result<()> {
         let mut env = TestEnv::new().await?;
-        let brp_id = env.create_brp("test_asset_brp").await?;
-        let id = env.create_asset("test_get_other_org", brp_id).await?;
+        let id = env.create_asset("test_get_other_org").await?;
 
         let res = AssetControllers::get(&env.other_ctx()?, &env.mm, id).await;
 
@@ -124,8 +119,7 @@ mod tests {
     #[serial]
     async fn delete_removes_asset_and_is_not_repeatable() -> Result<()> {
         let mut env = TestEnv::new().await?;
-        let brp_id = env.create_brp("test_asset_brp").await?;
-        let id = env.create_asset("test_delete", brp_id).await?;
+        let id = env.create_asset("test_delete").await?;
 
         AssetControllers::delete(&env.ctx, &env.mm, id).await?;
 
@@ -140,8 +134,7 @@ mod tests {
     #[serial]
     async fn delete_from_other_org_is_not_found_and_keeps_asset() -> Result<()> {
         let mut env = TestEnv::new().await?;
-        let brp_id = env.create_brp("test_asset_brp").await?;
-        let id = env.create_asset("test_delete_other_org", brp_id).await?;
+        let id = env.create_asset("test_delete_other_org").await?;
 
         let res = AssetControllers::delete(&env.other_ctx()?, &env.mm, id).await;
 
@@ -155,10 +148,9 @@ mod tests {
     #[serial]
     async fn list_returns_only_ctx_org_assets() -> Result<()> {
         let mut env = TestEnv::new().await?;
-        let brp_id = env.create_brp("test_asset_brp").await?;
         let ids = [
-            env.create_asset("test_list_1", brp_id).await?,
-            env.create_asset("test_list_2", brp_id).await?,
+            env.create_asset("test_list_1").await?,
+            env.create_asset("test_list_2").await?,
         ];
 
         let own = AssetControllers::list(&env.ctx, &env.mm).await?;
@@ -175,12 +167,10 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn create_with_brp_of_other_org_is_rejected() -> Result<()> {
-        let mut env = TestEnv::new().await?;
-        let brp_id = env.create_brp("test_asset_brp").await?;
+        let env = TestEnv::new().await?;
         let asset_c = AssetForCreate {
             name: "test_cross_org_brp".to_string(),
             country_code: COUNTRY.to_string(),
-            brp_id,
         };
         let res = AssetControllers::create(&env.other_ctx()?, &env.mm, asset_c).await;
 
