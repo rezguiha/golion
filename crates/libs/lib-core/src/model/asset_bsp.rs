@@ -105,8 +105,7 @@ mod tests {
 
     /// One asset and one BSP of the demo org, not yet associated.
     async fn asset_and_bsp(env: &mut TestEnv) -> Result<(i64, i64)> {
-        let brp_id = env.create_brp("test_asset_bsp_brp").await?;
-        let asset_id = env.create_asset("test_asset_bsp_asset", brp_id).await?;
+        let asset_id = env.create_asset("test_asset_bsp_asset").await?;
         let bsp_id = env.create_bsp("test_asset_bsp_bsp").await?;
         Ok((asset_id, bsp_id))
     }
@@ -195,8 +194,7 @@ mod tests {
     async fn list_asset_associations_is_scoped_to_bsp_and_org() -> Result<()> {
         let mut env = TestEnv::new().await?;
         let (asset_id, bsp_id) = asset_and_bsp(&mut env).await?;
-        let brp_id = env.create_brp("test_asset_bsp_brp_2").await?;
-        let other_asset_id = env.create_asset("test_asset_bsp_asset_2", brp_id).await?;
+        let other_asset_id = env.create_asset("test_asset_bsp_asset_2").await?;
         let other_bsp_id = env.create_bsp("test_asset_bsp_bsp_2").await?;
         AssetBspControllers::assign(&env.ctx, &env.mm, asset_id, bsp_id).await?;
         AssetBspControllers::assign(&env.ctx, &env.mm, other_asset_id, other_bsp_id)

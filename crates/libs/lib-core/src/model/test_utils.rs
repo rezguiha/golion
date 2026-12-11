@@ -3,12 +3,14 @@
 /// parallel affecting others as they share same db.
 use crate::Error;
 use crate::ctx::Ctx;
+use crate::entity::asset_brp_association;
 use crate::entity::sea_orm_active_enums::AncillaryServiceType;
 use crate::model::ModelManager;
 use crate::model::asset::{AssetControllers, AssetForCreate};
 use crate::model::brp::{BrpControllers, BrpForCreate};
 use crate::model::bsp::{BspControllers, BspForCreate};
 use anyhow::Result;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
 // region:      --- Constants
 
@@ -55,12 +57,9 @@ impl TestEnv {
         Ok(id)
     }
 
-    pub(super) async fn create_asset(&mut self, name: &str, brp_id: i64) -> Result<i64> {
-        let asset_c = AssetForCreate {
-            name: name.to_string(),
-            country_code: COUNTRY.to_string(),
-            brp_id,
-        };
+    pub(super) async fn create_asset(&mut self, name: &str) -> Result<i64> {
+        let asset_c =
+            AssetForCreate { name: name.to_string(), country_code: COUNTRY.to_string() };
         let id = AssetControllers::create(&self.ctx, &self.mm, asset_c).await?;
         self.asset_ids.push(id);
         Ok(id)
@@ -78,13 +77,22 @@ impl TestEnv {
     }
 
     /// Deletes every recorded row in FK order: BSPs (cascade to their
-    /// associations), then assets, then BRPs. Rows a test already deleted
-    /// are skipped.
+    /// associations), BRP associations of recorded assets, then assets,
+    /// then BRPs. Rows a test already deleted are skipped.
     pub(super) async fn teardown(self) -> Result<()> {
         let (ctx, mm) = (&self.ctx, &self.mm);
         for id in self.bsp_ids {
             ignore_not_found(BspControllers::delete(ctx, mm, id).await)?;
         }
+        // No FK from `asset_brp_association` to asset or brp, so nothing
+        // cascades: remove the recorded assets' associations explicitly.
+        asset_brp_association::Entity::delete_many()
+            .filter(
+                asset_brp_association::Column::AssetId
+                    .is_in(self.asset_ids.iter().copied()),
+            )
+            .exec(&mm.db().conn)
+            .await?;
         for id in self.asset_ids {
             ignore_not_found(AssetControllers::delete(ctx, mm, id).await)?;
         }

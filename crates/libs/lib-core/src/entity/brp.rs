@@ -16,8 +16,6 @@ pub struct Model {
     pub country_code: String,
     pub created_at: DateTimeWithTimeZone,
     pub created_by: i64,
-    #[sea_orm(has_many)]
-    pub assets: HasMany<super::asset::Entity>,
     #[sea_orm(
         belongs_to,
         from = "country_code",

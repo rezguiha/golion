@@ -2,6 +2,7 @@
 
 pub use super::ancillary_market::Entity as AncillaryMarket;
 pub use super::asset::Entity as Asset;
+pub use super::asset_brp_association::Entity as AssetBrpAssociation;
 pub use super::asset_bsp_association::Entity as AssetBspAssociation;
 pub use super::brp::Entity as Brp;
 pub use super::bsp::Entity as Bsp;

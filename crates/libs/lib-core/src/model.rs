@@ -5,6 +5,7 @@
 /// and a more robust way to prevent it in code.
 // region:      --- Modules
 pub mod asset;
+pub mod asset_brp;
 pub mod asset_bsp;
 pub mod brp;
 pub mod bsp;

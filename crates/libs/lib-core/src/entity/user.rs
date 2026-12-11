@@ -17,6 +17,8 @@ pub struct Model {
     #[sea_orm(has_many)]
     pub assets: HasMany<super::asset::Entity>,
     #[sea_orm(has_many)]
+    pub asset_brp_associations: HasMany<super::asset_brp_association::Entity>,
+    #[sea_orm(has_many)]
     pub asset_bsp_associations: HasMany<super::asset_bsp_association::Entity>,
     #[sea_orm(has_many)]
     pub brps: HasMany<super::brp::Entity>,

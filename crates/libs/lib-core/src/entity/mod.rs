@@ -4,6 +4,7 @@ pub mod prelude;
 
 pub mod ancillary_market;
 pub mod asset;
+pub mod asset_brp_association;
 pub mod asset_bsp_association;
 pub mod brp;
 pub mod bsp;
