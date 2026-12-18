@@ -8,17 +8,20 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "asset_bsp_association")]
 pub struct Model {
-    #[sea_orm(primary_key, auto_increment = false)]
-    #[serde(skip_deserializing)]
     pub asset_id: i64,
     pub org_id: i64,
     pub bsp_id: i64,
-    #[sea_orm(primary_key, auto_increment = false)]
-    #[serde(skip_deserializing)]
     pub country_code: String,
     pub service_type: AncillaryServiceType,
     pub created_at: DateTimeWithTimeZone,
     pub created_by: i64,
+    #[sea_orm(primary_key)]
+    #[serde(skip_deserializing)]
+    pub id: i64,
+    pub valid_from: DateTimeWithTimeZone,
+    pub valid_to: Option<DateTimeWithTimeZone>,
+    pub closed_at: Option<DateTimeWithTimeZone>,
+    pub closed_by: Option<i64>,
     #[sea_orm(
         belongs_to,
         from = "(asset_id, org_id, country_code)",
@@ -37,12 +40,22 @@ pub struct Model {
     pub bsp: BelongsTo<super::bsp::Entity>,
     #[sea_orm(
         belongs_to,
-        from = "(created_by, org_id)",
+        relation_enum = "User2",
+        from = "(closed_by, org_id)",
         to = "(org_id, id, org_id, id)",
         on_update = "Restrict",
         on_delete = "Restrict"
     )]
-    pub user: BelongsTo<super::user::Entity>,
+    pub user_2: BelongsTo<Option<super::user::Entity>>,
+    #[sea_orm(
+        belongs_to,
+        relation_enum = "User1",
+        from = "(created_by, org_id)",
+        to = "(id, org_id, id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user_1: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

@@ -12,6 +12,8 @@ mod m20261129_135256_add_more_supported_countries;
 mod m20261129_142338_add_supported_country_ancillary_services;
 mod m20261204_152931_add_creation_information;
 mod m20261210_184458_separate_brp_from_asset;
+mod m20261211_134835_add_tenant_table_historization;
+mod m20261212_083547_add_soft_delete;
 
 pub struct Migrator;
 
@@ -33,6 +35,8 @@ impl MigratorTrait for Migrator {
             ),
             Box::new(m20261204_152931_add_creation_information::Migration),
             Box::new(m20261210_184458_separate_brp_from_asset::Migration),
+            Box::new(m20261211_134835_add_tenant_table_historization::Migration),
+            Box::new(m20261212_083547_add_soft_delete::Migration),
         ]
     }
 }

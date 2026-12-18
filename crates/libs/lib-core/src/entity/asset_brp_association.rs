@@ -16,14 +16,44 @@ pub struct Model {
     pub country_code: String,
     pub created_at: DateTimeWithTimeZone,
     pub created_by: i64,
+    pub valid_from: DateTimeWithTimeZone,
+    pub valid_to: Option<DateTimeWithTimeZone>,
+    pub closed_at: Option<DateTimeWithTimeZone>,
+    pub closed_by: Option<i64>,
     #[sea_orm(
         belongs_to,
-        from = "(created_by, org_id)",
-        to = "(org_id, id, org_id, id)",
+        from = "(asset_id, org_id, country_code)",
+        to = "(id, org_id, country_code)",
+        on_update = "NoAction",
+        on_delete = "NoAction"
+    )]
+    pub asset: BelongsTo<super::asset::Entity>,
+    #[sea_orm(
+        belongs_to,
+        from = "(brp_id, org_id, country_code)",
+        to = "(id, country_code, org_id, country_code, id, country_code, id, org_id)",
+        on_update = "NoAction",
+        on_delete = "Restrict"
+    )]
+    pub brp: BelongsTo<super::brp::Entity>,
+    #[sea_orm(
+        belongs_to,
+        relation_enum = "User2",
+        from = "(closed_by, org_id)",
+        to = "(org_id, id, org_id)",
         on_update = "Restrict",
         on_delete = "Restrict"
     )]
-    pub user: BelongsTo<super::user::Entity>,
+    pub user_2: BelongsTo<Option<super::user::Entity>>,
+    #[sea_orm(
+        belongs_to,
+        relation_enum = "User1",
+        from = "(created_by, org_id)",
+        to = "(id, org_id, id, org_id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user_1: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

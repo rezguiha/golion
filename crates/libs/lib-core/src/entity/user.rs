@@ -14,16 +14,6 @@ pub struct Model {
     pub user_name: String,
     #[sea_orm(unique_key = "user_id_org_id_idx")]
     pub org_id: i64,
-    #[sea_orm(has_many)]
-    pub assets: HasMany<super::asset::Entity>,
-    #[sea_orm(has_many)]
-    pub asset_brp_associations: HasMany<super::asset_brp_association::Entity>,
-    #[sea_orm(has_many)]
-    pub asset_bsp_associations: HasMany<super::asset_bsp_association::Entity>,
-    #[sea_orm(has_many)]
-    pub brps: HasMany<super::brp::Entity>,
-    #[sea_orm(has_many)]
-    pub bsps: HasMany<super::bsp::Entity>,
     #[sea_orm(
         belongs_to,
         from = "org_id",

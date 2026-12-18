@@ -17,9 +17,9 @@ impl MigrationName for Migration {
     }
 }
 
-struct TenantTableIden {
-    table_name: String,
-    org_id_col: String,
+pub(super) struct TenantTableIden {
+    pub table_name: String,
+    pub org_id_col: String,
 }
 impl Migration {
     fn tenant_tables_iden() -> [TenantTableIden; 4] {
