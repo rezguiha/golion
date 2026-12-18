@@ -1,4 +1,5 @@
 use anyhow::Result;
+use chrono::Utc;
 use jiff::RoundMode::Expand;
 use jiff::TimestampRound;
 use jiff::{SignedDuration, ToSpan, Unit, civil::date};
@@ -366,7 +367,11 @@ async fn test_bsp_asset_association() -> Result<()> {
     .await?;
     let asset_id = seed_asset("test_bsp_asset_association_quick_dev", "FRA").await?;
 
-    hc.do_put(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}"), json!(())).await?;
+    hc.do_put(
+        &format!("/bsps/{bsp_id:?}/assets/{asset_id:?}"),
+        json!({"valid_from":Utc::now(),"valid_to": null}),
+    )
+    .await?;
     hc.do_get(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}")).await?.print().await?;
     hc.do_delete(&format!("/bsps/{bsp_id:?}/assets/{asset_id:?}")).await?;
     hc.do_get(&format!("/bsps/{bsp_id:?}/assets")).await?.print().await?;

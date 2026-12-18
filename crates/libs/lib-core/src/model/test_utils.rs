@@ -10,7 +10,8 @@ use crate::model::asset::{AssetControllers, AssetForCreate};
 use crate::model::brp::{BrpControllers, BrpForCreate};
 use crate::model::bsp::{BspControllers, BspForCreate};
 use anyhow::Result;
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+use chrono::{DateTime, FixedOffset, TimeDelta};
+use sea_orm::{ColumnTrait, DbErr, EntityTrait, QueryFilter, RuntimeErr};
 
 // region:      --- Constants
 
@@ -22,6 +23,17 @@ pub(super) const COUNTRY: &str = "FRA";
 pub(super) const SERVICE_TYPE: AncillaryServiceType = AncillaryServiceType::Fcr;
 
 // endregion:   --- Constants
+
+// region:      --- Time
+
+/// n days after a fixed origin (2030-01-01T00:00:00Z),
+pub(super) fn day(n: i64) -> DateTime<FixedOffset> {
+    let origin = DateTime::parse_from_rfc3339("2030-01-01T00:00:00Z")
+        .expect("hard-coded RFC 3339 timestamp");
+    origin + TimeDelta::days(n)
+}
+
+// endregion:   --- Time
 
 // region:      --- Test Environment
 
@@ -112,6 +124,20 @@ pub(super) fn is_not_found(res: &crate::Result<impl Sized>, name: &str, id: i64)
         res,
         Err(Error::EntityNotFound { name: n, id: i }) if *n == name && *i == id
     )
+}
+
+/// True when `res` failed on the database constraint `constraint`, whichever
+/// `Error` variant `From<DbErr>` mapped the violation to.
+pub(super) fn violates(res: &crate::Result<impl Sized>, constraint: &str) -> bool {
+    match res {
+        Err(Error::Conflict(name)) => name == constraint,
+        Err(Error::Validation(msg)) => msg.contains(constraint),
+        Err(Error::Db(
+            DbErr::Exec(RuntimeErr::SqlxError(e))
+            | DbErr::Query(RuntimeErr::SqlxError(e)),
+        )) => e.as_database_error().and_then(|db| db.constraint()) == Some(constraint),
+        _ => false,
+    }
 }
 
 fn ignore_not_found(res: crate::Result<()>) -> crate::Result<()> {

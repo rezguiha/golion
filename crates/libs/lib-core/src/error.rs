@@ -12,6 +12,10 @@ pub enum Error {
     },
     Conflict(String),
     Validation(String),
+    DuplicateEntity {
+        name: &'static str,
+        nb_elements: usize,
+    },
     // --- Modules
     #[from]
     Store(crate::model::store::Error),
@@ -42,7 +46,7 @@ impl From<sea_orm::DbErr> for Error {
             && let Some(db_error) = e.as_database_error()
         {
             match db_error.kind() {
-                ErrorKind::UniqueViolation => Conflict(
+                ErrorKind::UniqueViolation | ErrorKind::ExclusionViolation => Conflict(
                     db_error.constraint().unwrap_or("unknown_constraint").to_string(),
                 ),
                 ErrorKind::ForeignKeyViolation => {

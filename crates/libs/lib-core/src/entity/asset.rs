@@ -17,16 +17,30 @@ pub struct Model {
     pub country_code: String,
     pub created_at: DateTimeWithTimeZone,
     pub created_by: i64,
+    pub closed_at: Option<DateTimeWithTimeZone>,
+    pub closed_by: Option<i64>,
+    #[sea_orm(has_many)]
+    pub asset_brp_associations: HasMany<super::asset_brp_association::Entity>,
     #[sea_orm(has_many)]
     pub asset_bsp_associations: HasMany<super::asset_bsp_association::Entity>,
     #[sea_orm(
         belongs_to,
-        from = "(created_by, org_id)",
+        relation_enum = "User2",
+        from = "(closed_by, org_id)",
         to = "(org_id, id, org_id, id)",
         on_update = "Restrict",
         on_delete = "Restrict"
     )]
-    pub user: BelongsTo<super::user::Entity>,
+    pub user_2: BelongsTo<Option<super::user::Entity>>,
+    #[sea_orm(
+        belongs_to,
+        relation_enum = "User1",
+        from = "(created_by, org_id)",
+        to = "(id, org_id, id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user_1: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

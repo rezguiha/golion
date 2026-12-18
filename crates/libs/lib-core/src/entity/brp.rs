@@ -7,15 +7,20 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "brp")]
 pub struct Model {
-    #[sea_orm(primary_key, unique_key = "brp_id_org_id_key")]
+    #[sea_orm(primary_key, unique_key = "brp_org_country_unique")]
     #[serde(skip_deserializing)]
     pub id: i64,
-    #[sea_orm(unique_key = "brp_id_org_id_key")]
+    #[sea_orm(unique_key = "brp_org_country_unique")]
     pub org_id: i64,
     pub name: String,
+    #[sea_orm(unique_key = "brp_org_country_unique")]
     pub country_code: String,
     pub created_at: DateTimeWithTimeZone,
     pub created_by: i64,
+    pub closed_at: Option<DateTimeWithTimeZone>,
+    pub closed_by: Option<i64>,
+    #[sea_orm(has_many)]
+    pub asset_brp_associations: HasMany<super::asset_brp_association::Entity>,
     #[sea_orm(
         belongs_to,
         from = "country_code",
@@ -34,12 +39,22 @@ pub struct Model {
     pub organization: BelongsTo<super::organization::Entity>,
     #[sea_orm(
         belongs_to,
+        relation_enum = "User2",
+        from = "(closed_by, org_id)",
+        to = "(id, org_id, id)",
+        on_update = "Restrict",
+        on_delete = "Restrict"
+    )]
+    pub user_2: BelongsTo<Option<super::user::Entity>>,
+    #[sea_orm(
+        belongs_to,
+        relation_enum = "User1",
         from = "(created_by, org_id)",
         to = "(org_id, id, org_id, id)",
         on_update = "Restrict",
         on_delete = "Restrict"
     )]
-    pub user: BelongsTo<super::user::Entity>,
+    pub user_1: BelongsTo<super::user::Entity>,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

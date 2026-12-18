@@ -6,6 +6,7 @@ use axum::{
     middleware::from_fn,
     routing::{get, post, put},
 };
+use chrono::{DateTime, FixedOffset};
 use lib_core::entity::asset_bsp_association::Model as AssetBspAssociation;
 use lib_core::model::{
     ModelManager,
@@ -72,12 +73,21 @@ struct BspAssetPathParams {
     bsp_id: i64,
     asset_id: i64,
 }
+#[derive(Deserialize)]
+struct BspAssetAssociationParams {
+    valid_from: DateTime<FixedOffset>,
+    valid_to: Option<DateTime<FixedOffset>>,
+}
 async fn assign_asset_to_bsp_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
     Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
+    Json(BspAssetAssociationParams { valid_from, valid_to }): Json<
+        BspAssetAssociationParams,
+    >,
 ) -> crate::Result<()> {
-    AssetBspControllers::assign(&ctx.0, &mm, asset_id, bsp_id).await?;
+    AssetBspControllers::assign(&ctx.0, &mm, asset_id, bsp_id, valid_from, valid_to)
+        .await?;
     Ok(())
 }
 
@@ -92,7 +102,7 @@ async fn unassign_asset_from_bsp_handler(
 async fn get_bsp_asset_association_handler(
     State(mm): State<Arc<ModelManager>>,
     ctx: CtxW,
-    Path(BspAssetPathParams { bsp_id, asset_id }): Path<BspAssetPathParams>,
+    Path(BspAssetPathParams { bsp_id, asset_id, .. }): Path<BspAssetPathParams>,
 ) -> crate::Result<Json<AssetBspAssociation>> {
     Ok(Json(AssetBspControllers::get(&ctx.0, &mm, asset_id, bsp_id).await?))
 }

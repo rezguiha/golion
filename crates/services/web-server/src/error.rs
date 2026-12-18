@@ -97,7 +97,8 @@ impl From<&lib_core::Error> for ClientError {
             lib_core::Error::Validation(e) => Self::Validation(e.clone()),
             lib_core::Error::Context(_)
             | lib_core::Error::Db(_)
-            | lib_core::Error::Store(_) => Self::ServiceError,
+            | lib_core::Error::Store(_)
+            | lib_core::Error::DuplicateEntity { .. } => Self::ServiceError,
         }
     }
 }

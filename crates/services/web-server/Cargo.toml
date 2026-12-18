@@ -14,24 +14,25 @@ axum-valid = { version = "0.25", default-features = false, features = [
 # -- Async
 tokio = { version = "1", features = ["full"] }
 # -- Tracing
-tracing = {workspace = true}
+tracing = { workspace = true }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # -- Middleware
-tower-http = { version = "0.7.1", features = ["trace","request-id"] }
+tower-http = { version = "0.7.1", features = ["trace", "request-id"] }
 # -- Serialization
 serde = { workspace = true }
 serde_json = { version = "1", features = ["preserve_order"] }
 # -- Workspace
-lib-contract = { path ="../../libs/lib-contract"}
-lib-domain = { path ="../../libs/lib-domain"}
-lib-optimization = { path ="../../libs/lib-optimization"}
-lib-core = { path ="../../libs/lib-core"}
+lib-contract = { path = "../../libs/lib-contract" }
+lib-domain = { path = "../../libs/lib-domain" }
+lib-optimization = { path = "../../libs/lib-optimization" }
+lib-core = { path = "../../libs/lib-core" }
 # -- Read Configuration
 config = "0.15.27"
 # --Others
 derive_more = { workspace = true }
 uuid = { workspace = true }
 jiff = { workspace = true }
+chrono = { workspace = true }
 [dev-dependencies]
 anyhow = { workspace = true }
 httpc-test = "0.1.10"

@@ -22,6 +22,9 @@ authors = ["Hamdi Rezgui <hamdi.rezgui.pro@gmail.com>"]
 derive_more = { version = "2", features = ["full"] }
 uuid = { version = "1.23.1", features = ["serde", "v4"] }
 jiff = "0.2.35"
+# Temporary use until jiff feature is released on sea_orm which is merged
+# but not released yet. https://github.com/SeaQL/sea-orm/pull/3018
+chrono = { version = "0.4.45", features = ["serde"] }
 serde = { version = "1.0.228", features = ["derive"] }
 tracing = "0.1.44"
 # -- Errors in unit tests.
