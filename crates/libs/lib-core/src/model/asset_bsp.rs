@@ -133,6 +133,7 @@ mod tests {
     use super::AssetBspControllers;
     use crate::Error;
     use crate::entity::asset_bsp_association;
+    use crate::entity::sea_orm_active_enums::AncillaryServiceType;
     use crate::model::test_utils::{
         COUNTRY, DEMO_ORG_ID, SERVICE_TYPE, TestEnv, day, is_not_found, violates,
     };
@@ -310,7 +311,8 @@ mod tests {
         )
         .await?;
 
-        // Overlap is rejected whatever the BSP: the constraint is per asset.
+        // Overlap is rejected even with another BSP: the constraint is per
+        // asset and service, and both BSPs serve `SERVICE_TYPE`.
         let res = AssetBspControllers::assign(
             &env.ctx,
             &env.mm,
@@ -322,6 +324,46 @@ mod tests {
         .await;
 
         assert!(violates(&res, NO_OVERLAP), "{res:?}");
+        env.teardown().await
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn overlapping_periods_on_different_services_are_accepted() -> Result<()> {
+        let mut env = TestEnv::new().await?;
+        let (asset_id, fcr_bsp_id) = asset_and_bsp(&mut env).await?;
+        let afrr_free_bsp_id = env
+            .create_bsp_for(
+                "test_asset_bsp_bsp_afrr_free",
+                AncillaryServiceType::AfrrFree,
+            )
+            .await?;
+
+        // One BSP per service at a time: an FCR and an aFRR-free BSP may
+        // overlap on the same asset.
+        AssetBspControllers::assign(
+            &env.ctx,
+            &env.mm,
+            asset_id,
+            fcr_bsp_id,
+            day(0),
+            Some(day(10)),
+        )
+        .await?;
+        AssetBspControllers::assign(
+            &env.ctx,
+            &env.mm,
+            asset_id,
+            afrr_free_bsp_id,
+            day(5),
+            Some(day(15)),
+        )
+        .await?;
+
+        let afrr_free =
+            AssetBspControllers::get(&env.ctx, &env.mm, asset_id, afrr_free_bsp_id)
+                .await?;
+        assert_eq!(afrr_free.service_type, AncillaryServiceType::AfrrFree);
         env.teardown().await
     }
 

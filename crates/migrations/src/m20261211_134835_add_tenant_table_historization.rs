@@ -26,6 +26,7 @@ impl Migration {
         ]
     }
 }
+
 /// Creates validity columns with flexible schema with a nullable
 /// valid_from so rows in table are not rejected before filling
 /// and making it non nullable.
@@ -98,7 +99,8 @@ impl MigrationTrait for Migration {
             manager.execute(fill_valid_from_with_created_at(table_name.clone())).await?;
             manager.execute(non_nullable_valid_from(table_name.clone())).await?;
 
-            // Make sure closed_at and closed_by are both null or not at the same time
+            // Make sure closed_at and closed_by are both null or not at the same time.
+            // Make sure valid_to and valid_from are coherent.
             manager
                 .get_connection()
                 .execute_unprepared("CREATE EXTENSION IF NOT EXISTS btree_gist")
@@ -108,14 +110,28 @@ impl MigrationTrait for Migration {
                      ADD CONSTRAINT "{table_name}_close_coherence_check"
                        CHECK ((closed_by IS NULL) = (closed_at IS NULL)),
                      ADD CONSTRAINT "{table_name}_validity_coherence_check"
-                       CHECK (valid_to > valid_from),
-                    ADD CONSTRAINT "{table_name}_no_overlapping_validity"
-                       EXCLUDE USING gist (
-                           asset_id WITH =,
-                           tstzrange(valid_from, valid_to) WITH &&
-                       )"#
+                       CHECK (valid_to > valid_from)"#
             );
             manager.get_connection().execute_unprepared(&checks_sql).await?;
+        }
+        // One BRP per asset at a time; one BSP per asset and service at a time.
+        // Note: For Bsp association this was mistakenly exclude same asset on different
+        // BSPs at a time which is not correct.
+        for (table_name, keys) in [
+            (AssetBrpAssociation::Table.to_string(), "asset_id WITH ="),
+            (
+                AssetBspAssociation::Table.to_string(),
+                "asset_id WITH =, service_type WITH =",
+            ),
+        ] {
+            manager
+                .get_connection()
+                .execute_unprepared(&format!(
+                    r#"ALTER TABLE "{table_name}"
+                    ADD CONSTRAINT "{table_name}_no_overlapping_validity"
+                    EXCLUDE USING gist ({keys}, tstzrange(valid_from, valid_to) WITH &&)"#
+                ))
+                .await?;
         }
         Ok(())
     }
