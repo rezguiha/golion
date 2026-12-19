@@ -78,10 +78,20 @@ impl TestEnv {
     }
 
     pub(super) async fn create_bsp(&mut self, name: &str) -> Result<i64> {
+        self.create_bsp_for(name, SERVICE_TYPE).await
+    }
+
+    /// A BSP of the demo org for `service_type`, which must have a seeded
+    /// ancillary market in `COUNTRY`.
+    pub(super) async fn create_bsp_for(
+        &mut self,
+        name: &str,
+        service_type: AncillaryServiceType,
+    ) -> Result<i64> {
         let bsp_c = BspForCreate {
             name: name.to_string(),
             country_code: COUNTRY.to_string(),
-            service_type: SERVICE_TYPE,
+            service_type,
         };
         let id = BspControllers::create(&self.ctx, &self.mm, bsp_c).await?;
         self.bsp_ids.push(id);
